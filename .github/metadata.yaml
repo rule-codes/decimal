@@ -1,0 +1,8 @@
+description: "IEEE 754-2008 BID-encoded decimal floating-point types with exact integer conversions for Swift."
+topics:
+  - primitives
+  - decimal
+homepage: "https://rule.codes"
+readme:
+  family: E
+layer: atoms

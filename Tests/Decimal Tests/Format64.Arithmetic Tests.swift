@@ -3,7 +3,6 @@ import Testing
 
 @testable import Decimal
 
-
 extension `Decimal.Format64 Tests` {
     @Suite struct Test {
 

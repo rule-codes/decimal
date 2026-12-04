@@ -1,6 +1,6 @@
 extension Decimal.Text where Value == Decimal.Format128 {
 
-    public func render(
+    func render(
         into buffer: UnsafeMutableBufferPointer<UInt8>,
         notation: Decimal.Notation = .plain
     ) -> Int {
@@ -43,27 +43,27 @@ extension Decimal.Text where Value == Decimal.Format128 {
             return offset + 1
         }
 
-        let coefficient = base.extractCoefficient()
-        let exponent = base.extractExponent()
+        let coefficient = base.coefficient
+        let exponent = base.quantum
 
         let digits: [UInt8] = Array(String(coefficient).utf8)
 
         let numDigits = digits.count
-        let adjustedExponent = exponent.rawValue + numDigits - 1
+        let adjustedExponent = Int(exponent) + numDigits - 1
 
         switch notation {
         case .plain:
-            if exponent.rawValue >= 0 {
+            if Int(exponent) >= 0 {
                 for digit in digits {
                     unsafe buffer[offset] = digit
                     offset += 1
                 }
-                for _ in 0..<exponent.rawValue {
+                for _ in 0..<Int(exponent) {
                     unsafe buffer[offset] = UInt8(ascii: "0")
                     offset += 1
                 }
-            } else if exponent.rawValue >= -numDigits + 1 {
-                let decimalPos = numDigits + exponent.rawValue
+            } else if Int(exponent) >= -numDigits + 1 {
+                let decimalPos = numDigits + Int(exponent)
                 for (i, digit) in digits.enumerated() {
                     if i == decimalPos {
                         unsafe buffer[offset] = UInt8(ascii: ".")
@@ -77,7 +77,7 @@ extension Decimal.Text where Value == Decimal.Format128 {
                 offset += 1
                 unsafe buffer[offset] = UInt8(ascii: ".")
                 offset += 1
-                for _ in 0..<(-exponent.rawValue - numDigits) {
+                for _ in 0..<(-Int(exponent) - numDigits) {
                     unsafe buffer[offset] = UInt8(ascii: "0")
                     offset += 1
                 }
@@ -177,7 +177,7 @@ extension Decimal.Text where Value == Decimal.Format128 {
         buffer.append(contentsOf: temp[0..<count])
     }
 
-    public func requiredCapacity(notation: Decimal.Notation = .plain) -> Int {
+    func requiredCapacity(notation: Decimal.Notation = .plain) -> Int {
         if base.test.nan {
             return 4
         }
@@ -188,13 +188,13 @@ extension Decimal.Text where Value == Decimal.Format128 {
             return 2
         }
 
-        let coefficient = base.extractCoefficient()
-        let exponent = base.extractExponent()
+        let coefficient = base.coefficient
+        let exponent = base.quantum
         let digitCount = String(coefficient).utf8.count
 
         return Self.requiredCapacity(
             numDigits: digitCount,
-            exponent: exponent.rawValue,
+            exponent: Int(exponent),
             notation: notation
         )
     }

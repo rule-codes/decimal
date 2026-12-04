@@ -12,7 +12,7 @@ extension Decimal.Operation where Value == Decimal.Format64 {
 
             let payload =
                 a.test.signaling
-                ? Decimal.Payload(a.extractCoefficient()) : Decimal.Payload(b.extractCoefficient())
+                ? Decimal.Payload(a.coefficient) : Decimal.Payload(b.coefficient)
             return Decimal.Outcome(value: .nan(kind: .quiet, payload: payload), status: .invalid)
         }
 
@@ -52,22 +52,22 @@ extension Decimal.Operation where Value == Decimal.Format64 {
 
         let signA = a.sign
         let signB = b.sign
-        var coeffA = UInt128(a.extractCoefficient())
-        var coeffB = UInt128(b.extractCoefficient())
-        var expA = a.extractExponent()
-        var expB = b.extractExponent()
+        var coeffA = UInt128(a.coefficient)
+        var coeffB = UInt128(b.coefficient)
+        var expA = a.quantum
+        var expB = b.quantum
 
         if expA < expB {
             let diff = expB - expA
             var scaled = coeffB
             var shifted = 0
-            while shifted < diff.rawValue {
+            while shifted < Int(diff) {
                 let (next, overflow) = scaled.multipliedReportingOverflow(by: 10)
                 if overflow { break }
                 scaled = next
                 shifted += 1
             }
-            if shifted < diff.rawValue {
+            if shifted < Int(diff) {
 
                 return Decimal.Outcome(value: b, status: .inexact)
             }
@@ -77,13 +77,13 @@ extension Decimal.Operation where Value == Decimal.Format64 {
             let diff = expA - expB
             var scaled = coeffA
             var shifted = 0
-            while shifted < diff.rawValue {
+            while shifted < Int(diff) {
                 let (next, overflow) = scaled.multipliedReportingOverflow(by: 10)
                 if overflow { break }
                 scaled = next
                 shifted += 1
             }
-            if shifted < diff.rawValue {
+            if shifted < Int(diff) {
 
                 return Decimal.Outcome(value: a, status: .inexact)
             }
@@ -193,10 +193,10 @@ extension Decimal.Operation where Value == Decimal.Format64 {
 
     @usableFromInline
     internal func compareMagnitude(_ other: Value) -> Decimal.Compare {
-        let aCoef = base.extractCoefficient()
-        let bCoef = other.extractCoefficient()
-        let aExp = base.extractExponent()
-        let bExp = other.extractExponent()
+        let aCoef = base.coefficient
+        let bCoef = other.coefficient
+        let aExp = base.quantum
+        let bExp = other.quantum
 
         if aExp == bExp {
             if aCoef < bCoef { return .less }
@@ -204,7 +204,7 @@ extension Decimal.Operation where Value == Decimal.Format64 {
             return .equal
         }
 
-        let diff = aExp.rawValue - bExp.rawValue
+        let diff = Int(aExp) - Int(bExp)
 
         if diff > 16 { return .greater }
         if diff < -16 { return .less }
@@ -244,7 +244,7 @@ extension Decimal.Operation where Value == Decimal.Format64 {
         if a.test.signaling || b.test.signaling {
             let payload =
                 a.test.signaling
-                ? Decimal.Payload(a.extractCoefficient()) : Decimal.Payload(b.extractCoefficient())
+                ? Decimal.Payload(a.coefficient) : Decimal.Payload(b.coefficient)
             return Decimal.Outcome(value: .nan(kind: .quiet, payload: payload), status: .invalid)
         }
 
@@ -280,12 +280,12 @@ extension Decimal.Operation where Value == Decimal.Format64 {
             return Decimal.Outcome(value: .zero(sign: resultSign), status: .none)
         }
 
-        var coeffA = UInt128(a.extractCoefficient())
-        let coeffB = UInt128(b.extractCoefficient())
-        var expA = a.extractExponent()
-        let expB = b.extractExponent()
+        var coeffA = UInt128(a.coefficient)
+        let coeffB = UInt128(b.coefficient)
+        var expA = a.quantum
+        let expB = b.quantum
 
-        let targetDigits = context.precision.rawValue + 2
+        let targetDigits = Int(context.precision) + 2
 
         var digitsA = 0
         var temp = coeffA
@@ -300,7 +300,7 @@ extension Decimal.Operation where Value == Decimal.Format64 {
                 coeffA *= 10
             }
 
-            expA -= scaleUp
+            expA -= Decimal.Exponent(rawValue: scaleUp)
         }
 
         let quotient = coeffA / coeffB
@@ -340,11 +340,11 @@ extension Decimal.Operation where Value == Decimal.Format64 {
             let payload: Decimal.Payload
             payload =
                 if x.test.signaling {
-                    Decimal.Payload(x.extractCoefficient())
+                    Decimal.Payload(x.coefficient)
                 } else if y.test.signaling {
-                    Decimal.Payload(y.extractCoefficient())
+                    Decimal.Payload(y.coefficient)
                 } else {
-                    Decimal.Payload(z.extractCoefficient())
+                    Decimal.Payload(z.coefficient)
                 }
             return Decimal.Outcome(value: .nan(kind: .quiet, payload: payload), status: .invalid)
         }
@@ -383,10 +383,10 @@ extension Decimal.Operation where Value == Decimal.Format64 {
             return Decimal.Outcome(value: z, status: .none)
         }
 
-        let coeffX = UInt128(x.extractCoefficient())
-        let coeffY = UInt128(y.extractCoefficient())
+        let coeffX = UInt128(x.coefficient)
+        let coeffY = UInt128(y.coefficient)
         let product = Decimal.Coefficient.Wide(coeffX * coeffY)
-        let productExp = x.extractExponent() + y.extractExponent()
+        let productExp = x.quantum + y.quantum
 
         if z.test.zero {
             return Value.fitted(
@@ -399,7 +399,7 @@ extension Decimal.Operation where Value == Decimal.Format64 {
 
         let sum = Decimal.Coefficient.Wide.sum(
             (productSign, product, productExp),
-            (z.sign, Decimal.Coefficient.Wide(UInt128(z.extractCoefficient())), z.extractExponent())
+            (z.sign, Decimal.Coefficient.Wide(UInt128(z.coefficient)), z.quantum)
         )
 
         if sum.coefficient.isZero {
@@ -438,7 +438,7 @@ extension Decimal.Operation where Value == Decimal.Format64 {
         if a.test.signaling || b.test.signaling {
             let payload =
                 a.test.signaling
-                ? Decimal.Payload(a.extractCoefficient()) : Decimal.Payload(b.extractCoefficient())
+                ? Decimal.Payload(a.coefficient) : Decimal.Payload(b.coefficient)
             return Decimal.Outcome(value: .nan(kind: .quiet, payload: payload), status: .invalid)
         }
 
@@ -468,10 +468,10 @@ extension Decimal.Operation where Value == Decimal.Format64 {
             return Decimal.Outcome(value: .zero(sign: resultSign), status: .none)
         }
 
-        let coeffA = UInt128(a.extractCoefficient())
-        let coeffB = UInt128(b.extractCoefficient())
-        let expA = a.extractExponent()
-        let expB = b.extractExponent()
+        let coeffA = UInt128(a.coefficient)
+        let coeffB = UInt128(b.coefficient)
+        let expA = a.quantum
+        let expB = b.quantum
 
         return Value.fitted(
             sign: resultSign,
@@ -548,8 +548,8 @@ extension Decimal.Operation where Value == Decimal.Format64 {
     /// IEEE 754 §5.10 totalOrder for two encodings of the same value: a positive value with the smaller exponent
     /// comes first, a negative value with the larger exponent comes first.
     private func cohortOrder(_ other: Value) -> Decimal.Order {
-        let baseExponent = base.extractExponent()
-        let otherExponent = other.extractExponent()
+        let baseExponent = base.quantum
+        let otherExponent = other.quantum
         guard baseExponent != otherExponent else { return .equal }
         return (baseExponent < otherExponent) != base.test.negative ? .less : .greater
     }

@@ -18,10 +18,10 @@ extension `Decimal.Format64 Tests`.`Decimal64 quantum exponents respect encoding
 extension `Decimal.Format64 Tests`.`Decimal64 quantum exponents respect encoding bounds`.`Decimal64 quantum exponent limits govern normalization and round trips` {
 
     @Test func `Published exponent limits match the quantum encoding bounds`() {
-        #expect(Decimal.Format64.maxExponent == Decimal.Exponent(369))
-        #expect(Decimal.Format64.minExponent == Decimal.Exponent(-398))
-        #expect(Decimal.Exponent.Format64.scientificMax == Decimal.Exponent(384))
-        #expect(Decimal.Exponent.Format64.scientificMin == Decimal.Exponent(-383))
+        #expect(Decimal.Format64.exponent.max == Decimal.Exponent(369))
+        #expect(Decimal.Format64.exponent.min == Decimal.Exponent(-398))
+        #expect(Decimal.Exponent.Format64.scientific.max == Decimal.Exponent(384))
+        #expect(Decimal.Exponent.Format64.scientific.min == Decimal.Exponent(-383))
     }
 
     @Test func `Decimal64 normalization stops at the maximum quantum exponent`() {

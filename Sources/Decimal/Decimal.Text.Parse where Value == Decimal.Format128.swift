@@ -177,10 +177,10 @@ extension Decimal.Text.Parse where Value == Decimal.Format128 {
         }
 
         if coefficient == 0 {
-            if Decimal.Exponent(exponent) > context.maxExponent {
+            if Decimal.Exponent(rawValue: exponent) > context.exponent.max {
                 throw .high
             }
-            if Decimal.Exponent(exponent) < context.minExponent {
+            if Decimal.Exponent(rawValue: exponent) < context.exponent.min {
                 throw .low
             }
             return .zero(sign: sign)
@@ -188,17 +188,17 @@ extension Decimal.Text.Parse where Value == Decimal.Format128 {
 
         let (roundedCoefficient, roundedExponent, _) = Decimal.Coefficient.round128(
             coefficient: coefficient,
-            exponent: Decimal.Exponent(exponent),
+            exponent: Decimal.Exponent(rawValue: exponent),
             sign: sign,
             rounding: context.rounding,
             precision: context.precision,
             sticky: sticky
         )
 
-        if roundedExponent > context.maxExponent {
+        if roundedExponent > context.exponent.max {
             throw .high
         }
-        if roundedExponent < context.minExponent {
+        if roundedExponent < context.exponent.min {
             throw .low
         }
 

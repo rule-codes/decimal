@@ -18,10 +18,10 @@ extension `Decimal.Format32 Tests`.`Decimal32 quantum exponents respect encoding
 extension `Decimal.Format32 Tests`.`Decimal32 quantum exponents respect encoding bounds`.`Decimal32 quantum exponent limits govern normalization and round trips` {
 
     @Test func `Published exponent limits match the quantum encoding bounds`() {
-        #expect(Decimal.Format32.maxExponent == Decimal.Exponent(90))
-        #expect(Decimal.Format32.minExponent == Decimal.Exponent(-101))
-        #expect(Decimal.Exponent.Format32.scientificMax == Decimal.Exponent(96))
-        #expect(Decimal.Exponent.Format32.scientificMin == Decimal.Exponent(-95))
+        #expect(Decimal.Format32.exponent.max == Decimal.Exponent(90))
+        #expect(Decimal.Format32.exponent.min == Decimal.Exponent(-101))
+        #expect(Decimal.Exponent.Format32.scientific.max == Decimal.Exponent(96))
+        #expect(Decimal.Exponent.Format32.scientific.min == Decimal.Exponent(-95))
     }
 
     @Test func `Decimal32 values round trip at the maximum quantum exponent`() {
@@ -33,8 +33,8 @@ extension `Decimal.Format32 Tests`.`Decimal32 quantum exponents respect encoding
             coefficient: coefficient
         )
 
-        #expect(encoded.extractExponent() == exponent)
-        #expect(exponent <= Decimal.Format32.maxExponent)
-        #expect(Decimal.Exponent(91) > Decimal.Format32.maxExponent)
+        #expect(encoded.quantum == exponent)
+        #expect(exponent <= Decimal.Format32.exponent.max)
+        #expect(Decimal.Exponent(91) > Decimal.Format32.exponent.max)
     }
 }

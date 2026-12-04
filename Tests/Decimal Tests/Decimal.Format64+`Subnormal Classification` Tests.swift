@@ -20,7 +20,7 @@ extension `Decimal.Format64 Tests`.`Decimal64 classification distinguishes zero 
     @Test func `The normal coefficient threshold remains normal at the minimum quantum exponent`() {
         let value = Decimal.Format64.encode(
             sign: .plus,
-            exponent: Decimal.Format64.minExponent,
+            exponent: Decimal.Format64.exponent.min,
             coefficient: 1_000_000_000_000_000
         )
         #expect(value.classification == .normal)
@@ -30,7 +30,7 @@ extension `Decimal.Format64 Tests`.`Decimal64 classification distinguishes zero 
     @Test func `Reduced coefficients classify as subnormal at the minimum quantum exponent`() {
         let value = Decimal.Format64.encode(
             sign: .plus,
-            exponent: Decimal.Format64.minExponent,
+            exponent: Decimal.Format64.exponent.min,
             coefficient: 999_999_999_999_999
         )
         #expect(value.classification == .subnormal)
@@ -40,7 +40,7 @@ extension `Decimal.Format64 Tests`.`Decimal64 classification distinguishes zero 
     @Test func `A unit coefficient is subnormal at the minimum quantum exponent`() {
         let value = Decimal.Format64.encode(
             sign: .plus,
-            exponent: Decimal.Format64.minExponent,
+            exponent: Decimal.Format64.exponent.min,
             coefficient: 1
         )
         #expect(value.classification == .subnormal)
@@ -49,7 +49,7 @@ extension `Decimal.Format64 Tests`.`Decimal64 classification distinguishes zero 
     @Test func `The normal coefficient threshold remains normal above the minimum exponent`() {
         let value = Decimal.Format64.encode(
             sign: .plus,
-            exponent: Decimal.Format64.minExponent + 1,
+            exponent: Decimal.Format64.exponent.min + 1,
             coefficient: 1_000_000_000_000_000
         )
         #expect(value.classification == .normal)
@@ -61,7 +61,7 @@ extension `Decimal.Format64 Tests` {
 
         @Test func `A coefficient above the maximum classifies as zero, as equality treats it`() {
             let value = Decimal.Format64(bits: 0x6000_0000_0000_0000 | (398 << 51) | 0x0007_FFFF_FFFF_FFFF)
-            #expect(value.extractCoefficient() > Decimal.Format64.coefficientMax())
+            #expect(value.coefficient > Decimal.Format64.coefficientMax())
             #expect(value.classification == .zero)
             #expect(value.test.zero)
             #expect(value == .zero())

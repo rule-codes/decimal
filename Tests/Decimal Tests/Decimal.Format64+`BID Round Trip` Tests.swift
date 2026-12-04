@@ -32,8 +32,8 @@ extension `Decimal.Format64 Tests`.`Decimal64 BID encoding preserves finite coef
         #expect(encoded.classification == .normal)
         #expect(!encoded.test.infinite)
         #expect(!encoded.test.nan)
-        #expect(encoded.extractExponent() == exponent)
-        #expect(encoded.extractCoefficient() == coefficient)
+        #expect(encoded.quantum == exponent)
+        #expect(encoded.coefficient == coefficient)
     }
 
     @Test func `Decimal coefficients round trip across BID encoding forms`() {
@@ -50,8 +50,8 @@ extension `Decimal.Format64 Tests`.`Decimal64 BID encoding preserves finite coef
                 exponent: exponent,
                 coefficient: coefficient
             )
-            #expect(encoded.extractExponent() == exponent)
-            #expect(encoded.extractCoefficient() == coefficient)
+            #expect(encoded.quantum == exponent)
+            #expect(encoded.coefficient == coefficient)
         }
     }
 }

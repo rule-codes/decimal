@@ -20,7 +20,7 @@ extension `Decimal.Format32 Tests`.`Decimal32 classification distinguishes zero 
     @Test func `The normal coefficient threshold remains normal at the minimum quantum exponent`() {
         let value = Decimal.Format32.encode(
             sign: .plus,
-            exponent: Decimal.Format32.minExponent,
+            exponent: Decimal.Format32.exponent.min,
             coefficient: 1_000_000
         )
         #expect(value.classification == .normal)
@@ -29,7 +29,7 @@ extension `Decimal.Format32 Tests`.`Decimal32 classification distinguishes zero 
     @Test func `Reduced coefficients classify as subnormal at the minimum quantum exponent`() {
         let value = Decimal.Format32.encode(
             sign: .plus,
-            exponent: Decimal.Format32.minExponent,
+            exponent: Decimal.Format32.exponent.min,
             coefficient: 999_999
         )
         #expect(value.classification == .subnormal)
@@ -38,7 +38,7 @@ extension `Decimal.Format32 Tests`.`Decimal32 classification distinguishes zero 
     @Test func `A unit coefficient is subnormal at the minimum quantum exponent`() {
         let value = Decimal.Format32.encode(
             sign: .plus,
-            exponent: Decimal.Format32.minExponent,
+            exponent: Decimal.Format32.exponent.min,
             coefficient: 1
         )
         #expect(value.classification == .subnormal)
@@ -47,7 +47,7 @@ extension `Decimal.Format32 Tests`.`Decimal32 classification distinguishes zero 
     @Test func `A unit coefficient remains subnormal one exponent step above the minimum`() {
         let value = Decimal.Format32.encode(
             sign: .plus,
-            exponent: Decimal.Format32.minExponent + 1,
+            exponent: Decimal.Format32.exponent.min + 1,
             coefficient: 1
         )
         #expect(value.classification == .subnormal)
@@ -59,7 +59,7 @@ extension `Decimal.Format32 Tests` {
 
         @Test func `A coefficient above the maximum classifies as zero, as equality treats it`() {
             let value = Decimal.Format32(bits: 0x6000_0000 | (101 << 21) | 0x001F_FFFF)
-            #expect(value.extractCoefficient() > Decimal.Format32.coefficientMax())
+            #expect(value.coefficient > Decimal.Format32.coefficientMax())
             #expect(value.classification == .zero)
             #expect(value.test.zero)
             #expect(value == .zero())

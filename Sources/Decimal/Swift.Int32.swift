@@ -11,8 +11,8 @@ extension Swift::Int32 {
             return
         }
 
-        let coefficient = value.extractCoefficient()
-        let exponent = value.extractExponent()
+        let coefficient = value.coefficient
+        let exponent = value.quantum
 
         if Int(exponent) < 0 {
 

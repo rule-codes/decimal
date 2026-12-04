@@ -196,7 +196,7 @@ extension Decimal.Coefficient.Wide {
         _ b: (sign: FloatingPointSign, coefficient: Self, exponent: Decimal.Exponent)
     ) -> (sign: FloatingPointSign, coefficient: Self, exponent: Decimal.Exponent, sticky: Bool) {
         let (high, low) = a.exponent >= b.exponent ? (a, b) : (b, a)
-        let difference = (high.exponent - low.exponent).rawValue
+        let difference = Int(high.exponent - low.exponent)
         let room = Swift.max(76 - high.coefficient.digitCount, 0)
         let scale = Swift.min(difference, room)
         let scaled = multiplied(high.coefficient, byPowerOf10: scale)
@@ -209,7 +209,7 @@ extension Decimal.Coefficient.Wide {
             sticky = sticky || remainder != 0
             lowPart = quotient
         }
-        let exponent = high.exponent - scale
+        let exponent = high.exponent - Decimal.Exponent(rawValue: scale)
 
         if high.sign == low.sign {
             return (high.sign, scaled.adding(lowPart), exponent, sticky)

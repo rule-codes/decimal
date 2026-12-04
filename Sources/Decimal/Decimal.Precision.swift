@@ -5,11 +5,6 @@ extension Decimal {
         public var rawValue: Int
 
         @inlinable
-        public init(_ value: Int) {
-            self.rawValue = value
-        }
-
-        @inlinable
         public init(rawValue: Int) {
             self.rawValue = rawValue
         }
@@ -20,22 +15,12 @@ extension Decimal.Precision {
 
     @inlinable
     public static func + (lhs: Self, rhs: Self) -> Self {
-        Self(lhs.rawValue + rhs.rawValue)
+        Self(rawValue: lhs.rawValue + rhs.rawValue)
     }
 
     @inlinable
     public static func - (lhs: Self, rhs: Self) -> Self {
-        Self(lhs.rawValue - rhs.rawValue)
-    }
-
-    @inlinable
-    public static func + (lhs: Self, rhs: Int) -> Self {
-        Self(lhs.rawValue + rhs)
-    }
-
-    @inlinable
-    public static func - (lhs: Self, rhs: Int) -> Self {
-        Self(lhs.rawValue - rhs)
+        Self(rawValue: lhs.rawValue - rhs.rawValue)
     }
 }
 

@@ -22,7 +22,7 @@ extension `Decimal.Format128 Tests`.`Decimal128 classification distinguishes zer
 
         let value = Decimal.Format128.encode(
             sign: .plus,
-            exponent: Decimal.Format128.minExponent,
+            exponent: Decimal.Format128.exponent.min,
             coefficient: coefficient
         )
         #expect(value.classification == .normal)
@@ -33,7 +33,7 @@ extension `Decimal.Format128 Tests`.`Decimal128 classification distinguishes zer
 
         let value = Decimal.Format128.encode(
             sign: .plus,
-            exponent: Decimal.Format128.minExponent,
+            exponent: Decimal.Format128.exponent.min,
             coefficient: coefficient
         )
         #expect(value.classification == .subnormal)
@@ -42,7 +42,7 @@ extension `Decimal.Format128 Tests`.`Decimal128 classification distinguishes zer
     @Test func `A unit coefficient is subnormal at the minimum quantum exponent`() {
         let value = Decimal.Format128.encode(
             sign: .plus,
-            exponent: Decimal.Format128.minExponent,
+            exponent: Decimal.Format128.exponent.min,
             coefficient: 1
         )
         #expect(value.classification == .subnormal)
@@ -60,7 +60,7 @@ extension `Decimal.Format128 Tests` {
 
         @Test func `A coefficient above the maximum classifies as zero, as equality treats it`() {
             let value = Decimal.Format128(high: 0x6000_0000_0000_0000 | (6176 << 46), low: 0)
-            #expect(value.extractCoefficient() > Decimal.Format128.coefficientMax())
+            #expect(value.coefficient > Decimal.Format128.coefficientMax())
             #expect(value.classification == .zero)
             #expect(value.test.zero)
             #expect(value == .zero())

@@ -356,7 +356,7 @@ extension `Decimal.Format128 Tests`.Test {
                 exponent: Decimal.Exponent(40),
                 coefficient: 1_000_000_000_000_000_000_000_000_000_000_000
             )
-            #expect(result.value.extractExponent() == Decimal.Exponent(40))
+            #expect(result.value.quantum == Decimal.Exponent(40))
             #expect(result.value == expected)
             #expect(result.status.contains(.inexact))
         }

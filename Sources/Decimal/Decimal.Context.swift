@@ -13,9 +13,8 @@ extension Decimal {
 
         public var tininess: Tininess
 
-        public var maxExponent: Exponent
-
-        public var minExponent: Exponent
+        /// The least and greatest quantum exponent a result may take.
+        public var exponent: Exponent.Bounds
 
         public init(
             precision: Precision,
@@ -23,16 +22,14 @@ extension Decimal {
             traps: Status = .none,
             clamp: Clamp = .none,
             tininess: Tininess = .after,
-            maxExponent: Exponent,
-            minExponent: Exponent
+            exponent: Exponent.Bounds
         ) {
             self.precision = precision
             self.rounding = rounding
             self.traps = traps
             self.clamp = clamp
             self.tininess = tininess
-            self.maxExponent = maxExponent
-            self.minExponent = minExponent
+            self.exponent = exponent
         }
     }
 }
@@ -40,19 +37,16 @@ extension Decimal {
 extension Decimal.Context {
     public static let format32 = Self(
         precision: .format32,
-        maxExponent: Decimal.Exponent.Format32.max,
-        minExponent: Decimal.Exponent.Format32.min
+        exponent: Decimal.Format32.exponent
     )
 
     public static let format64 = Self(
         precision: .format64,
-        maxExponent: Decimal.Exponent.Format64.max,
-        minExponent: Decimal.Exponent.Format64.min
+        exponent: Decimal.Format64.exponent
     )
 
     public static let format128 = Self(
         precision: .format128,
-        maxExponent: Decimal.Exponent.Format128.max,
-        minExponent: Decimal.Exponent.Format128.min
+        exponent: Decimal.Format128.exponent
     )
 }

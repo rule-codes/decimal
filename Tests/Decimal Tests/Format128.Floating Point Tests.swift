@@ -2,11 +2,10 @@ import Testing
 
 @testable import Decimal
 
-
 extension `Decimal.Format128 Tests` {
     @Suite struct `Floating Point` {
         func value(_ coefficient: UInt128, _ exponent: Int, _ sign: FloatingPointSign = .plus) -> Decimal.Format128 {
-            .encode(sign: sign, exponent: Decimal.Exponent(exponent), coefficient: coefficient)
+            .encode(sign: sign, exponent: Decimal.Exponent(rawValue: exponent), coefficient: coefficient)
         }
 
         @Test func `the radix is ten`() {

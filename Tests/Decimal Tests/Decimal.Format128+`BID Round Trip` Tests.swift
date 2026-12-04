@@ -35,8 +35,8 @@ extension `Decimal.Format128 Tests`.`Decimal128 BID encoding preserves finite co
         #expect(value.classification == .zero)
         #expect(!value.test.infinite)
         #expect(!value.test.nan)
-        #expect(value.extractExponent() == Decimal.Exponent(100))
-        #expect(value.extractCoefficient() == expectedCoefficient)
+        #expect(value.quantum == Decimal.Exponent(100))
+        #expect(value.coefficient == expectedCoefficient)
     }
 
     @Test func `Decimal coefficients round trip across BID encoding forms`() {
@@ -52,8 +52,8 @@ extension `Decimal.Format128 Tests`.`Decimal128 BID encoding preserves finite co
                 exponent: exponent,
                 coefficient: coefficient
             )
-            #expect(encoded.extractExponent() == exponent)
-            #expect(encoded.extractCoefficient() == coefficient)
+            #expect(encoded.quantum == exponent)
+            #expect(encoded.coefficient == coefficient)
         }
     }
 }

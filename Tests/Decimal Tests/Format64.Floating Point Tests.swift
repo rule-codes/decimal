@@ -5,7 +5,7 @@ import Testing
 extension `Decimal.Format64 Tests` {
     @Suite struct `Floating Point` {
         func value(_ coefficient: UInt64, _ exponent: Int, _ sign: FloatingPointSign = .plus) -> Decimal.Format64 {
-            .encode(sign: sign, exponent: Decimal.Exponent(exponent), coefficient: coefficient)
+            .encode(sign: sign, exponent: Decimal.Exponent(rawValue: exponent), coefficient: coefficient)
         }
 
         @Test func `the radix is ten`() {

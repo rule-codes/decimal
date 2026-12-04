@@ -319,10 +319,6 @@ extension Decimal.Format64: FloatingPoint {
         .encode(sign: .plus, exponent: Decimal.Exponent(-15), coefficient: 3_141_592_653_589_793)
     }
 
-    public init(_ value: Int) {
-        self.init(integerLiteral: Int64(value))
-    }
-
     public init<Source: BinaryInteger>(_ value: Source) {
         let sign: FloatingPointSign = value < 0 ? .minus : .plus
         var magnitude = value.magnitude

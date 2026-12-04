@@ -252,10 +252,6 @@ extension Decimal.Format128: FloatingPoint {
         .encode(sign: .plus, exponent: Decimal.Exponent(-33), coefficient: 3_141_592_653_589_793_238_462_643_383_279_502)
     }
 
-    public init(_ value: Int) {
-        self.init(rounding: value)
-    }
-
     public init<Source: BinaryInteger>(_ value: Source) {
         self.init(rounding: value)
     }

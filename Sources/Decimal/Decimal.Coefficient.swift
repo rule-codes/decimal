@@ -245,11 +245,7 @@ extension Decimal.Coefficient {
         fraction: Order.Comparison?
     ) -> Bool {
         do {
-            return try rounding.incrementsMagnitude(
-                isNegative: sign == .minus,
-                integralPartIsOdd: odd,
-                fractionComparedToHalf: fraction
-            )
+            return try rounding.increments(sign: sign == .minus ? .minus : .plus, parity: odd ? .odd : .even, fraction: fraction)
         } catch {
             return false
         }
@@ -294,11 +290,7 @@ extension Decimal.Coefficient {
     /// or toward the infinity of the opposite sign, gives the greatest finite magnitude.
     static func overflowsToInfinity(sign: FloatingPointSign, rounding: Rounding::Rounding) -> Bool {
         do {
-            return try rounding.incrementsMagnitude(
-                isNegative: sign == .minus,
-                integralPartIsOdd: true,
-                fractionComparedToHalf: .greater
-            )
+            return try rounding.increments(sign: sign == .minus ? .minus : .plus, parity: .odd, fraction: .greater)
         } catch {
             return true
         }
@@ -344,11 +336,7 @@ extension Decimal.Coefficient {
         var resultExponent = exponent + Decimal.Exponent(rawValue: drop)
         let roundUp: Bool
         do {
-            roundUp = try context.rounding.incrementsMagnitude(
-                isNegative: sign == .minus,
-                integralPartIsOdd: quotient.low & 1 == 1,
-                fractionComparedToHalf: comparison
-            )
+            roundUp = try context.rounding.increments(sign: sign == .minus ? .minus : .plus, parity: quotient.low & 1 == 1 ? .odd : .even, fraction: comparison)
         } catch {
             roundUp = false
         }

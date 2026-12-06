@@ -46,7 +46,7 @@ extension Decimal.Text where Value == Decimal.Format64 {
         let coefficient = base.coefficient
         let exponent = base.quantum
 
-        let digits: [UInt8] = Array(String(coefficient).utf8)
+        let digits = String(coefficient).utf8
 
         let numDigits = digits.count
         let adjustedExponent = Int(exponent) + numDigits - 1
@@ -67,11 +67,13 @@ extension Decimal.Text where Value == Decimal.Format64 {
             } else if Int(exponent) >= -numDigits + 1 {
 
                 let decimalPos = numDigits + Int(exponent)
-                for (i, digit) in digits.enumerated() {
-                    if i == decimalPos {
-                        unsafe buffer[offset] = UInt8(ascii: ".")
-                        offset += 1
-                    }
+                for digit in digits.prefix(decimalPos) {
+                    unsafe buffer[offset] = digit
+                    offset += 1
+                }
+                unsafe buffer[offset] = UInt8(ascii: ".")
+                offset += 1
+                for digit in digits.dropFirst(decimalPos) {
                     unsafe buffer[offset] = digit
                     offset += 1
                 }
@@ -93,13 +95,15 @@ extension Decimal.Text where Value == Decimal.Format64 {
 
         case .scientific:
 
-            unsafe buffer[offset] = digits[0]
-            offset += 1
+            for digit in digits.prefix(1) {
+                unsafe buffer[offset] = digit
+                offset += 1
+            }
             if numDigits > 1 {
                 unsafe buffer[offset] = UInt8(ascii: ".")
                 offset += 1
-                (1..<numDigits).forEach { i in
-                    unsafe buffer[offset] = digits[i]
+                for digit in digits.dropFirst() {
+                    unsafe buffer[offset] = digit
                     offset += 1
                 }
             }
@@ -113,19 +117,19 @@ extension Decimal.Text where Value == Decimal.Format64 {
             let shift = adjustedExponent - engExp
             let intDigits = shift + 1
 
-            (0..<intDigits).forEach { i in
-                if i < numDigits {
-                    unsafe buffer[offset] = digits[i]
-                } else {
-                    unsafe buffer[offset] = UInt8(ascii: "0")
-                }
+            for digit in digits.prefix(intDigits) {
+                unsafe buffer[offset] = digit
+                offset += 1
+            }
+            for _ in 0..<max(0, intDigits - numDigits) {
+                unsafe buffer[offset] = UInt8(ascii: "0")
                 offset += 1
             }
             if intDigits < numDigits {
                 unsafe buffer[offset] = UInt8(ascii: ".")
                 offset += 1
-                (intDigits..<numDigits).forEach { i in
-                    unsafe buffer[offset] = digits[i]
+                for digit in digits.dropFirst(intDigits) {
+                    unsafe buffer[offset] = digit
                     offset += 1
                 }
             }
@@ -153,21 +157,13 @@ extension Decimal.Text where Value == Decimal.Format64 {
         }
         off += 1
 
-        let absExp = abs(exp)
-        var expDigits: [UInt8] = []
-        var temp = absExp
-        if temp == 0 {
-            expDigits.append(UInt8(ascii: "0"))
-        }
-        while temp > 0 {
-            expDigits.append(UInt8(ascii: "0") + UInt8(temp % 10))
+        let count = Self.decimalDigitCount(exp)
+        var temp = exp.magnitude
+        for position in stride(from: off + count - 1, through: off, by: -1) {
+            unsafe buffer[position] = UInt8(ascii: "0") + UInt8(temp % 10)
             temp /= 10
         }
-        expDigits.reverse()
-        for digit in expDigits {
-            unsafe buffer[off] = digit
-            off += 1
-        }
+        off += count
         return off - offset
     }
 

@@ -1,4 +1,4 @@
-import Rounding
+public import Rounding
 
 extension Decimal.Operation where Value == Decimal.Format64 {
     public func add(
@@ -491,7 +491,7 @@ extension Decimal.Operation where Value == Decimal.Format64 {
 
 extension Decimal.Operation where Value == Decimal.Format64 {
 
-    public func order(_ other: Value) -> Decimal.Order {
+    public func order(_ other: Value) -> Order.Comparison {
 
         let baseClass = base.classification
         let otherClass = other.classification
@@ -525,7 +525,7 @@ extension Decimal.Operation where Value == Decimal.Format64 {
             let basePayload = base.bits & 0x0000_FFFF_FFFF_FFFF
             let otherPayload = other.bits & 0x0000_FFFF_FFFF_FFFF
             if basePayload == otherPayload { return .equal }
-            let payloadOrder: Decimal.Order = basePayload < otherPayload ? .less : .greater
+            let payloadOrder: Order.Comparison = basePayload < otherPayload ? .less : .greater
             return baseNeg ? (payloadOrder == .less ? .greater : .less) : payloadOrder
         }
 
@@ -545,9 +545,7 @@ extension Decimal.Operation where Value == Decimal.Format64 {
 
 extension Decimal.Operation where Value == Decimal.Format64 {
 
-    /// IEEE 754 §5.10 totalOrder for two encodings of the same value: a positive value with the smaller exponent
-    /// comes first, a negative value with the larger exponent comes first.
-    private func cohortOrder(_ other: Value) -> Decimal.Order {
+    private func cohortOrder(_ other: Value) -> Order.Comparison {
         let baseExponent = base.quantum
         let otherExponent = other.quantum
         guard baseExponent != otherExponent else { return .equal }

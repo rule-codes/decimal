@@ -1,7 +1,7 @@
 extension Decimal.Text.Parse where Value == Decimal.Format32 {
 
     public func callAsFunction(
-        _ bytes: UnsafeBufferPointer<UInt8>,
+        _ bytes: Span<UInt8>,
         context: Decimal.Context = .format32
     ) throws(Decimal.Error) -> Value {
         guard !bytes.isEmpty else {
@@ -12,10 +12,10 @@ extension Decimal.Text.Parse where Value == Decimal.Format32 {
 
         var sign: FloatingPointSign = .plus
         if index < bytes.count {
-            if unsafe bytes[index] == UInt8(ascii: "-") {
+            if bytes[index] == UInt8(ascii: "-") {
                 sign = .minus
                 index += 1
-            } else if unsafe bytes[index] == UInt8(ascii: "+") {
+            } else if bytes[index] == UInt8(ascii: "+") {
                 index += 1
             }
         }
@@ -27,15 +27,15 @@ extension Decimal.Text.Parse where Value == Decimal.Format32 {
         let remaining = bytes.count - index
 
         if remaining >= 3 {
-            let i = unsafe bytes[index]
-            let n = unsafe bytes[index + 1]
-            let f = unsafe bytes[index + 2]
+            let i = bytes[index]
+            let n = bytes[index + 1]
+            let f = bytes[index + 2]
             if (i == UInt8(ascii: "I") || i == UInt8(ascii: "i"))
                 && (n == UInt8(ascii: "n") || n == UInt8(ascii: "N"))
                 && (f == UInt8(ascii: "f") || f == UInt8(ascii: "F"))
             {
                 if remaining >= 8 {
-                    let rest = unsafe [
+                    let rest = [
                         bytes[index + 3], bytes[index + 4], bytes[index + 5], bytes[index + 6],
                         bytes[index + 7],
                     ]
@@ -57,9 +57,9 @@ extension Decimal.Text.Parse where Value == Decimal.Format32 {
         }
 
         if remaining >= 3 {
-            let n1 = unsafe bytes[index]
-            let a = unsafe bytes[index + 1]
-            let n2 = unsafe bytes[index + 2]
+            let n1 = bytes[index]
+            let a = bytes[index + 1]
+            let n2 = bytes[index + 2]
             if (n1 == UInt8(ascii: "N") || n1 == UInt8(ascii: "n"))
                 && (a == UInt8(ascii: "a") || a == UInt8(ascii: "A"))
                 && (n2 == UInt8(ascii: "N") || n2 == UInt8(ascii: "n"))
@@ -80,7 +80,7 @@ extension Decimal.Text.Parse where Value == Decimal.Format32 {
         var sticky = false
 
         while index < bytes.count {
-            let byte = unsafe bytes[index]
+            let byte = bytes[index]
 
             if byte >= UInt8(ascii: "0") && byte <= UInt8(ascii: "9") {
                 hasDigits = true
@@ -122,7 +122,7 @@ extension Decimal.Text.Parse where Value == Decimal.Format32 {
         }
 
         if index < bytes.count {
-            let byte = unsafe bytes[index]
+            let byte = bytes[index]
             if byte == UInt8(ascii: "E") || byte == UInt8(ascii: "e") {
                 index += 1
 
@@ -131,10 +131,10 @@ extension Decimal.Text.Parse where Value == Decimal.Format32 {
                 }
 
                 var expSign = 1
-                if unsafe bytes[index] == UInt8(ascii: "-") {
+                if bytes[index] == UInt8(ascii: "-") {
                     expSign = -1
                     index += 1
-                } else if unsafe bytes[index] == UInt8(ascii: "+") {
+                } else if bytes[index] == UInt8(ascii: "+") {
                     index += 1
                 }
 
@@ -147,7 +147,7 @@ extension Decimal.Text.Parse where Value == Decimal.Format32 {
                 var expTooLarge = false
                 var hasExpDigits = false
                 while index < bytes.count {
-                    let b = unsafe bytes[index]
+                    let b = bytes[index]
                     guard b >= UInt8(ascii: "0") && b <= UInt8(ascii: "9") else {
                         break
                     }
@@ -209,23 +209,13 @@ extension Decimal.Text.Parse where Value == Decimal.Format32 {
         _ bytes: ArraySlice<UInt8>,
         context: Decimal.Context = .format32
     ) throws(Decimal.Error) -> Value {
-        let result = bytes.withUnsafeBufferPointer { buffer in
-            Result { () throws(Decimal.Error) -> Value in
-                unsafe try self(buffer, context: context)
-            }
-        }
-        return try result.get()
+        return try self(bytes.span, context: context)
     }
 
     public func callAsFunction(
         _ bytes: [UInt8],
         context: Decimal.Context = .format32
     ) throws(Decimal.Error) -> Value {
-        let result = bytes.withUnsafeBufferPointer { buffer in
-            Result { () throws(Decimal.Error) -> Value in
-                unsafe try self(buffer, context: context)
-            }
-        }
-        return try result.get()
+        return try self(bytes.span, context: context)
     }
 }

@@ -3,7 +3,6 @@ import Rounding
 
 extension Decimal {
 
-    /// Digit counting and rounding of decimal coefficients, shared by the three formats.
     enum Coefficient {}
 }
 
@@ -236,8 +235,6 @@ extension Decimal.Coefficient {
 
 extension Decimal.Coefficient {
 
-    /// Whether `rounding` adds one to the magnitude of a quotient whose discarded fraction compares to one half
-    /// as `fraction`; exact rounding of an inexact result keeps the quotient.
     static func increments(
         _ rounding: Rounding::Rounding,
         sign: FloatingPointSign,
@@ -284,10 +281,6 @@ extension Decimal.Coefficient {
 
 extension Decimal.Coefficient {
 
-    /// Whether a result that overflows `context` becomes infinity rather than the greatest finite value.
-    ///
-    /// IEEE 754 §7.4: rounding to nearest and rounding away from zero overflow to infinity; rounding toward zero,
-    /// or toward the infinity of the opposite sign, gives the greatest finite magnitude.
     static func overflowsToInfinity(sign: FloatingPointSign, rounding: Rounding::Rounding) -> Bool {
         do {
             return try rounding.increments(sign: sign == .minus ? .minus : .plus, parity: .odd, fraction: .greater)
@@ -296,7 +289,6 @@ extension Decimal.Coefficient {
         }
     }
 
-    /// The greatest finite coefficient at `precision`, `10^precision - 1`.
     static func greatestCoefficient(precision: Decimal.Precision) -> UInt128 {
         var power: UInt128 = 1
         for _ in 0..<Int(precision) {
@@ -305,14 +297,6 @@ extension Decimal.Coefficient {
         return power - 1
     }
 
-    /// Rounds the exact value `coefficient × 10^exponent` (plus a nonzero part below it when `sticky`) into
-    /// `context`, with gradual underflow and IEEE 754 overflow.
-    ///
-    /// The coefficient is rounded to `context.precision` digits. An exponent that would fall below
-    /// `context.exponent.min` rounds the coefficient further, to a subnormal or zero, instead of flushing it to
-    /// zero. Underflow is raised when the exact result is tiny (detected before rounding, IEEE 754 §7.5) and
-    /// inexact. An exponent above `context.exponent.max` overflows to infinity or to the greatest finite value,
-    /// as `context.rounding` decides.
     static func fit(
         coefficient: Decimal.Coefficient.Wide,
         exponent: Decimal.Exponent,

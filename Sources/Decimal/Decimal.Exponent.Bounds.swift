@@ -1,6 +1,5 @@
 extension Decimal.Exponent {
 
-    /// The least and greatest exponent a format or a context admits.
     public struct Bounds: Sendable, Hashable {
 
         public var min: Decimal.Exponent

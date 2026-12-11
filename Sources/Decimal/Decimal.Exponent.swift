@@ -47,7 +47,6 @@ extension Decimal.Exponent.Format32 {
 
     public static let bias: Int = 101
 
-    /// The least and greatest exponent of the value written in scientific notation, `d.ddd × 10^e`.
     public static let scientific = Decimal.Exponent.Bounds(min: -95, max: 96)
 }
 
@@ -59,7 +58,6 @@ extension Decimal.Exponent.Format64 {
 
     public static let bias: Int = 398
 
-    /// The least and greatest exponent of the value written in scientific notation, `d.ddd × 10^e`.
     public static let scientific = Decimal.Exponent.Bounds(min: -383, max: 384)
 }
 
@@ -71,7 +69,6 @@ extension Decimal.Exponent.Format128 {
 
     public static let bias: Int = 6176
 
-    /// The least and greatest exponent of the value written in scientific notation, `d.ddd × 10^e`.
     public static let scientific = Decimal.Exponent.Bounds(min: -6143, max: 6144)
 }
 

@@ -4,7 +4,6 @@ extension Decimal {
 
         static var precision: Precision { get }
 
-        /// The least and greatest quantum exponent of the format.
         static var exponent: Exponent.Bounds { get }
 
         static var bias: Int { get }

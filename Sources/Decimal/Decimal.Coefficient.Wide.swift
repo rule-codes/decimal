@@ -146,8 +146,6 @@ extension Decimal.Coefficient.Wide {
         return digits
     }
 
-    /// Drops the lowest `count` decimal digits, reporting how the dropped part compares to half a unit of the
-    /// last kept digit (`nil` when nothing nonzero was dropped). `sticky` marks a nonzero part below this value.
     func droppingDigits(
         _ count: Int,
         sticky: Bool
@@ -185,12 +183,6 @@ extension Decimal.Coefficient.Wide {
 
 extension Decimal.Coefficient.Wide {
 
-    /// The sum of two signed values `coefficient × 10^exponent`, exact or with a sticky part.
-    ///
-    /// When the exponents are too far apart for the aligned sum to fit, the operand with the smaller exponent is
-    /// truncated and `sticky` marks the dropped part. The returned coefficient then has at least 75 digits, so
-    /// rounding it to any decimal precision drops a digit and the sticky part only breaks ties. A subtraction
-    /// with a sticky part borrows one unit, so the sticky part is always added.
     static func sum(
         _ a: (sign: FloatingPointSign, coefficient: Self, exponent: Decimal.Exponent),
         _ b: (sign: FloatingPointSign, coefficient: Self, exponent: Decimal.Exponent)

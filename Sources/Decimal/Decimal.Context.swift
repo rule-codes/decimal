@@ -13,7 +13,6 @@ extension Decimal {
 
         public var tininess: Tininess
 
-        /// The least and greatest quantum exponent a result may take.
         public var exponent: Exponent.Bounds
 
         public init(

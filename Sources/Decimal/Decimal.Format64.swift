@@ -93,7 +93,6 @@ extension Decimal.Format64 {
         Self(bits: bits ^ 0x8000_0000_0000_0000)
     }
 
-    /// The quantum exponent `q` of IEEE 754 §3.3: the value is `coefficient × 10^q`.
     @inlinable
     public var quantum: Decimal.Exponent {
 
@@ -115,7 +114,6 @@ extension Decimal.Format64 {
         return Decimal.Exponent(rawValue: biasedExponent - Self.bias)
     }
 
-    /// The integer coefficient of the value, as encoded.
     @inlinable
     public var coefficient: UInt64 {
         let g0g1 = (bits >> 61) & 0x3
@@ -655,7 +653,6 @@ extension Decimal.Format64 {
 
 extension Decimal.Format64 {
 
-    /// Rounds the exact value `coefficient × 10^exponent` into `context`; see `Decimal.Coefficient.fit`.
     static func fitted(
         sign: FloatingPointSign,
         coefficient: Decimal.Coefficient.Wide,

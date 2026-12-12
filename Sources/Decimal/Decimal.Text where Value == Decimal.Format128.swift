@@ -172,11 +172,13 @@ extension Decimal.Text where Value == Decimal.Format128 {
         notation: Decimal.Notation = .plain
     ) {
 
-        var temp = [UInt8](repeating: 0, count: requiredCapacity(notation: notation))
-        let count = temp.withUnsafeMutableBufferPointer { ptr in
-            unsafe render(into: ptr, notation: notation)
+        let start = buffer.count
+        let capacity = requiredCapacity(notation: notation)
+        buffer.append(contentsOf: repeatElement(0, count: capacity))
+        let count = buffer.withUnsafeMutableBufferPointer { whole in
+            unsafe render(into: UnsafeMutableBufferPointer(rebasing: whole[start...]), notation: notation)
         }
-        buffer.append(contentsOf: temp[0..<count])
+        buffer.removeLast(capacity - count)
     }
 
     func requiredCapacity(notation: Decimal.Notation = .plain) -> Int {

@@ -118,9 +118,9 @@
         @Test
         func `Operation.add(_:trapping:) of each format`() {
             Self.record("Decimal.Operation.add(_:trapping:)", expected: 0) {
-                Benchmark.consume(try? Self.format32.operation.add(Self.format32, trapping: .format32))
-                Benchmark.consume(try? Self.format64.operation.add(Self.format64, trapping: .format64))
-                Benchmark.consume(try? Self.format128.operation.add(Self.format128, trapping: .format128))
+                do { Benchmark.consume(try Self.format32.operation.add(Self.format32, trapping: .format32)) } catch {}
+                do { Benchmark.consume(try Self.format64.operation.add(Self.format64, trapping: .format64)) } catch {}
+                do { Benchmark.consume(try Self.format128.operation.add(Self.format128, trapping: .format128)) } catch {}
             }
         }
 
@@ -136,9 +136,9 @@
         @Test
         func `Operation.divide(_:trapping:) of each format`() {
             Self.record("Decimal.Operation.divide(_:trapping:)", expected: 0) {
-                Benchmark.consume(try? Self.format32.operation.divide(Self.format32, trapping: .format32))
-                Benchmark.consume(try? Self.format64.operation.divide(Self.format64, trapping: .format64))
-                Benchmark.consume(try? Self.format128.operation.divide(Self.format128, trapping: .format128))
+                do { Benchmark.consume(try Self.format32.operation.divide(Self.format32, trapping: .format32)) } catch {}
+                do { Benchmark.consume(try Self.format64.operation.divide(Self.format64, trapping: .format64)) } catch {}
+                do { Benchmark.consume(try Self.format128.operation.divide(Self.format128, trapping: .format128)) } catch {}
             }
         }
 
@@ -154,9 +154,9 @@
         @Test
         func `Operation.multiply(_:trapping:) of each format`() {
             Self.record("Decimal.Operation.multiply(_:trapping:)", expected: 0) {
-                Benchmark.consume(try? Self.format32.operation.multiply(Self.format32, trapping: .format32))
-                Benchmark.consume(try? Self.format64.operation.multiply(Self.format64, trapping: .format64))
-                Benchmark.consume(try? Self.format128.operation.multiply(Self.format128, trapping: .format128))
+                do { Benchmark.consume(try Self.format32.operation.multiply(Self.format32, trapping: .format32)) } catch {}
+                do { Benchmark.consume(try Self.format64.operation.multiply(Self.format64, trapping: .format64)) } catch {}
+                do { Benchmark.consume(try Self.format128.operation.multiply(Self.format128, trapping: .format128)) } catch {}
             }
         }
 
@@ -172,9 +172,9 @@
         @Test
         func `Operation.fuse(_:_:trapping:) of each format`() {
             Self.record("Decimal.Operation.fuse(_:_:trapping:)", expected: 0) {
-                Benchmark.consume(try? Self.format32.operation.fuse(Self.format32, Self.format32, trapping: .format32))
-                Benchmark.consume(try? Self.format64.operation.fuse(Self.format64, Self.format64, trapping: .format64))
-                Benchmark.consume(try? Self.format128.operation.fuse(Self.format128, Self.format128, trapping: .format128))
+                do { Benchmark.consume(try Self.format32.operation.fuse(Self.format32, Self.format32, trapping: .format32)) } catch {}
+                do { Benchmark.consume(try Self.format64.operation.fuse(Self.format64, Self.format64, trapping: .format64)) } catch {}
+                do { Benchmark.consume(try Self.format128.operation.fuse(Self.format128, Self.format128, trapping: .format128)) } catch {}
             }
         }
 
@@ -295,9 +295,9 @@
         @Test
         func `Text.Parse.callAsFunction(_:context:) of each format`() {
             Self.record("Decimal.Text.Parse.callAsFunction(_:context:)", expected: 0) {
-                Benchmark.consume(try? Decimal.Format32.text(Self.digits))
-                Benchmark.consume(try? Decimal.Format64.text(Self.digits))
-                Benchmark.consume(try? Decimal.Format128.text(Self.digits))
+                do { Benchmark.consume(try Decimal.Format32.text(Self.digits)) } catch {}
+                do { Benchmark.consume(try Decimal.Format64.text(Self.digits)) } catch {}
+                do { Benchmark.consume(try Decimal.Format128.text(Self.digits)) } catch {}
             }
         }
     }

@@ -7,3 +7,6 @@ extension Decimal.Text {
 }
 
 extension Decimal.Text.Parse: Sendable {}
+
+extension Decimal.Text.Parse: Swift.Equatable where Value: Swift.Equatable {}
+extension Decimal.Text.Parse: Swift.Hashable where Value: Swift.Hashable {}

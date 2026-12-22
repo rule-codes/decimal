@@ -5,10 +5,7 @@ extension Decimal.Text where Value == Decimal.Format64 {
         notation: Decimal.Notation = .plain
     ) -> Int {
         let capacity = requiredCapacity(notation: notation)
-        precondition(
-            buffer.count >= capacity,
-            "Decimal.Text.render(into:): buffer has \(buffer.count) bytes but this value needs at least \(capacity) bytes for notation \(notation)."
-        )
+        precondition(buffer.count >= capacity)
 
         var offset = 0
 

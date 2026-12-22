@@ -6,7 +6,3 @@ extension Decimal {
         case preferred
     }
 }
-
-extension Decimal.Clamp {
-    public static var `default`: Self { .none }
-}

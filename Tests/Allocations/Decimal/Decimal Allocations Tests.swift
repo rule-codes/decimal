@@ -197,15 +197,6 @@
         }
 
         @Test
-        func `Operation.precedes(_:) of each format`() {
-            Self.record("Decimal.Operation.precedes(_:)", expected: 0) {
-                Benchmark.consume(Self.format32.operation.precedes(Self.format32))
-                Benchmark.consume(Self.format64.operation.precedes(Self.format64))
-                Benchmark.consume(Self.format128.operation.precedes(Self.format128))
-            }
-        }
-
-        @Test
         func `Test.finite of each format`() {
             Self.record("Decimal.Test.finite", expected: 0) {
                 Benchmark.consume(Self.format32.test.finite)

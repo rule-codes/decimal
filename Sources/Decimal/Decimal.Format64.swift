@@ -145,11 +145,8 @@ extension Decimal.Format64 {
         exponent: Decimal.Exponent,
         coefficient: UInt64
     ) -> Self {
-        precondition(coefficient <= coefficientMax(), "coefficient above the format's maximum")
-        precondition(
-            exponent >= Self.exponent.min && exponent <= Self.exponent.max,
-            "exponent outside the format's quantum exponent range"
-        )
+        precondition(coefficient <= coefficientMax())
+        precondition(exponent >= Self.exponent.min && exponent <= Self.exponent.max)
         let signBit: UInt64 = sign == .minus ? 0x8000_0000_0000_0000 : 0
         let biasedExponent = UInt64(Int(exponent) + bias)
 
@@ -324,7 +321,7 @@ extension Decimal.Format64: FloatingPoint {
         var sticky = false
         if let limit = Source.Magnitude(exactly: UInt64.max) {
             while magnitude > limit {
-                sticky = sticky || magnitude % 10 != 0
+                if magnitude % 10 != 0 { sticky = true }
                 magnitude /= 10
                 exponent += 1
             }

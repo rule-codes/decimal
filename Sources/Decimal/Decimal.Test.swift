@@ -55,3 +55,6 @@ extension Decimal.Test where Value: Decimal.Layout {
         base.classification == .subnormal
     }
 }
+
+extension Decimal.Test: Swift.Equatable where Value: Swift.Equatable {}
+extension Decimal.Test: Swift.Hashable where Value: Swift.Hashable {}

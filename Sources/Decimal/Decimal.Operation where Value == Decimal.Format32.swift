@@ -66,7 +66,7 @@ extension Decimal.Operation where Value == Decimal.Format32 {
                 shifted += 1
             }
             if shifted < Int(diff) {
-                return Decimal.Outcome(value: b, status: .inexact)
+                return addFar(other, context: context)
             }
             coeffB = scaled
             expB = expA
@@ -81,7 +81,7 @@ extension Decimal.Operation where Value == Decimal.Format32 {
                 shifted += 1
             }
             if shifted < Int(diff) {
-                return Decimal.Outcome(value: a, status: .inexact)
+                return addFar(other, context: context)
             }
             coeffA = scaled
             expA = expB
@@ -505,8 +505,6 @@ extension Decimal.Operation where Value == Decimal.Format32 {
         }
 
         if baseClass == .zero && otherClass == .zero {
-            if baseNeg && !otherNeg { return .less }
-            if !baseNeg && otherNeg { return .greater }
             return cohortOrder(other)
         }
 
@@ -526,10 +524,6 @@ extension Decimal.Operation where Value == Decimal.Format32 {
         case .unordered: return .equal
         }
     }
-
-    public func precedes(_ other: Value) -> Bool {
-        order(other) == .less
-    }
 }
 
 extension Decimal.Operation where Value == Decimal.Format32 {
@@ -539,5 +533,22 @@ extension Decimal.Operation where Value == Decimal.Format32 {
         let otherExponent = other.quantum
         guard baseExponent != otherExponent else { return .equal }
         return (baseExponent < otherExponent) != base.test.negative ? .less : .greater
+    }
+}
+
+extension Decimal.Operation where Value == Decimal.Format32 {
+
+    private func addFar(_ other: Value, context: Decimal.Context) -> Decimal.Outcome<Value> {
+        let sum = Decimal.Coefficient.Wide.sum(
+            (base.sign, Decimal.Coefficient.Wide(UInt128(base.coefficient)), base.quantum),
+            (other.sign, Decimal.Coefficient.Wide(UInt128(other.coefficient)), other.quantum)
+        )
+        return Value.fitted(
+            sign: sum.sign,
+            coefficient: sum.coefficient,
+            exponent: sum.exponent,
+            sticky: sum.sticky,
+            context: context
+        )
     }
 }

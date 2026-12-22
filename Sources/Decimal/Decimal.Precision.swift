@@ -13,19 +13,6 @@ extension Decimal {
 
 extension Decimal.Precision {
 
-    @inlinable
-    public static func + (lhs: Self, rhs: Self) -> Self {
-        Self(rawValue: lhs.rawValue + rhs.rawValue)
-    }
-
-    @inlinable
-    public static func - (lhs: Self, rhs: Self) -> Self {
-        Self(rawValue: lhs.rawValue - rhs.rawValue)
-    }
-}
-
-extension Decimal.Precision {
-
     public static let format32: Self = 7
 
     public static let format64: Self = 16

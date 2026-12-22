@@ -34,10 +34,7 @@ extension Decimal.Coefficient.Wide {
         let (carry, newLow) = low.multipliedFullWidth(by: 10)
         let (highTimesTen, highOverflow) = high.multipliedReportingOverflow(by: 10)
         let (newHigh, carryOverflow) = highTimesTen.addingReportingOverflow(carry)
-        precondition(
-            !highOverflow && !carryOverflow,
-            "Decimal.Coefficient.Wide multiplication overflowed 256 bits"
-        )
+        precondition(!highOverflow && !carryOverflow)
         return Self(high: newHigh, low: newLow)
     }
 
@@ -53,12 +50,12 @@ extension Decimal.Coefficient.Wide {
         let (lowSum, lowCarry) = low.addingReportingOverflow(other.low)
         let (highSum, highOverflow) = high.addingReportingOverflow(other.high)
         let (highSum2, carryOverflow) = highSum.addingReportingOverflow(lowCarry ? 1 : 0)
-        precondition(!highOverflow && !carryOverflow, "Decimal.Coefficient.Wide addition overflowed 256 bits")
+        precondition(!highOverflow && !carryOverflow)
         return Self(high: highSum2, low: lowSum)
     }
 
     func subtracting(_ other: Self) -> Self {
-        precondition(self >= other, "Decimal.Coefficient.Wide subtraction requires self >= other")
+        precondition(self >= other)
         let (lowDiff, lowBorrow) = low.subtractingReportingOverflow(other.low)
         let (highDiff, _) = high.subtractingReportingOverflow(other.high)
 

@@ -305,11 +305,6 @@ extension Decimal.Coefficient {
         context: Decimal.Context
     ) -> (fit: Fit, status: Decimal.Status) {
         let precision = Int(context.precision)
-        guard !coefficient.isZero || sticky else {
-            let clamped = Swift.min(Swift.max(exponent, context.exponent.min), context.exponent.max)
-            return (.finite(coefficient: 0, exponent: clamped), .none)
-        }
-
         let digits = Swift.max(coefficient.digitCount, 1)
         let leastNormalAdjusted = Int(context.exponent.min) + precision - 1
         let tiny = Int(exponent) + digits - 1 < leastNormalAdjusted

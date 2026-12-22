@@ -91,13 +91,7 @@ extension Decimal.Operation where Value == Decimal.Format128 {
                     context: context
                 )
             }
-            return Value.fitted(
-                sign: signB,
-                coefficient: Decimal.Coefficient.Wide(coeffB),
-                exponent: expB,
-                sticky: true,
-                context: context
-            )
+            return addFar(other, context: context)
         } else if expB < expA {
             let diff = expA - expB
             let digitsFar = Decimal.Coefficient.digitCount(coeffB)
@@ -134,13 +128,7 @@ extension Decimal.Operation where Value == Decimal.Format128 {
                     context: context
                 )
             }
-            return Value.fitted(
-                sign: signA,
-                coefficient: Decimal.Coefficient.Wide(coeffA),
-                exponent: expA,
-                sticky: true,
-                context: context
-            )
+            return addFar(other, context: context)
         }
 
         let resultSign: FloatingPointSign
@@ -569,8 +557,6 @@ extension Decimal.Operation where Value == Decimal.Format128 {
         }
 
         if baseClass == .zero && otherClass == .zero {
-            if baseNeg && !otherNeg { return .less }
-            if !baseNeg && otherNeg { return .greater }
             return cohortOrder(other)
         }
 
@@ -591,10 +577,6 @@ extension Decimal.Operation where Value == Decimal.Format128 {
         case .unordered: return .equal
         }
     }
-
-    public func precedes(_ other: Value) -> Bool {
-        order(other) == .less
-    }
 }
 
 extension Decimal.Operation where Value == Decimal.Format128 {
@@ -604,5 +586,22 @@ extension Decimal.Operation where Value == Decimal.Format128 {
         let otherExponent = other.quantum
         guard baseExponent != otherExponent else { return .equal }
         return (baseExponent < otherExponent) != base.test.negative ? .less : .greater
+    }
+}
+
+extension Decimal.Operation where Value == Decimal.Format128 {
+
+    private func addFar(_ other: Value, context: Decimal.Context) -> Decimal.Outcome<Value> {
+        let sum = Decimal.Coefficient.Wide.sum(
+            (base.sign, Decimal.Coefficient.Wide(base.coefficient), base.quantum),
+            (other.sign, Decimal.Coefficient.Wide(other.coefficient), other.quantum)
+        )
+        return Value.fitted(
+            sign: sum.sign,
+            coefficient: sum.coefficient,
+            exponent: sum.exponent,
+            sticky: sum.sticky,
+            context: context
+        )
     }
 }

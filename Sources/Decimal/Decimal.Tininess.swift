@@ -7,7 +7,3 @@ extension Decimal {
         case after
     }
 }
-
-extension Decimal.Tininess {
-    public static var `default`: Self { .after }
-}

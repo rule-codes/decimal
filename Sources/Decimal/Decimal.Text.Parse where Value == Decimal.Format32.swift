@@ -206,13 +206,6 @@ extension Decimal.Text.Parse where Value == Decimal.Format32 {
     }
 
     public func callAsFunction(
-        _ bytes: ArraySlice<UInt8>,
-        context: Decimal.Context = .format32
-    ) throws(Decimal.Error) -> Value {
-        return try self(bytes.span, context: context)
-    }
-
-    public func callAsFunction(
         _ bytes: [UInt8],
         context: Decimal.Context = .format32
     ) throws(Decimal.Error) -> Value {

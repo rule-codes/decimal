@@ -17,6 +17,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/rule-codes/rounding", branch: "main"),
         .package(url: "https://github.com/rule-codes/division", branch: "main"),
+        .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
     ],
     targets: [
         .target(
@@ -24,6 +25,7 @@ let package = Package(
             dependencies: [
                 .product(name: "Rounding", package: "rounding"),
                 .product(name: "Division", package: "division"),
+                .product(name: "Product Macro", package: "product"),
             ],
             path: "Sources/Decimal"
         ),

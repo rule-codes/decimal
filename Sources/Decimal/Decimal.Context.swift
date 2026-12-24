@@ -1,35 +1,21 @@
+import Product_Macro
 public import Rounding
 
 extension Decimal {
+    @Memberwise
     public struct Context: Sendable, Hashable {
 
         public var precision: Precision
 
-        public var rounding: Rounding::Rounding
+        public var rounding: Rounding::Rounding = .even
 
-        public var traps: Status
+        public var traps: Status = .none
 
-        public var clamp: Clamp
+        public var clamp: Clamp = .none
 
-        public var tininess: Tininess
+        public var tininess: Tininess = .after
 
         public var exponent: Exponent.Bounds
-
-        public init(
-            precision: Precision,
-            rounding: Rounding::Rounding = .even,
-            traps: Status = .none,
-            clamp: Clamp = .none,
-            tininess: Tininess = .after,
-            exponent: Exponent.Bounds
-        ) {
-            self.precision = precision
-            self.rounding = rounding
-            self.traps = traps
-            self.clamp = clamp
-            self.tininess = tininess
-            self.exponent = exponent
-        }
     }
 }
 

@@ -269,17 +269,38 @@
         }
 
         @Test
-        func `Text.render(appending:notation:) of each format into a new array`() {
-            Self.record("Decimal.Text.render(appending:notation:)", expected: 3) {
-                var format32Buffer: [UInt8] = []
-                Self.format32.text.render(appending: &format32Buffer)
-                Benchmark.consume(format32Buffer)
-                var format64Buffer: [UInt8] = []
-                Self.format64.text.render(appending: &format64Buffer)
-                Benchmark.consume(format64Buffer)
-                var format128Buffer: [UInt8] = []
-                Self.format128.text.render(appending: &format128Buffer)
-                Benchmark.consume(format128Buffer)
+        func `Format32.text.render(appending:notation:) allocates only the new array`() {
+            Self.record(
+                "Decimal.Text.render(appending: inout [UInt8], notation: Decimal.Notation) where Value == Decimal.Format32",
+                expected: 1
+            ) {
+                var buffer: [UInt8] = []
+                Self.format32.text.render(appending: &buffer)
+                Benchmark.consume(buffer)
+            }
+        }
+
+        @Test
+        func `Format64.text.render(appending:notation:) allocates only the new array`() {
+            Self.record(
+                "Decimal.Text.render(appending: inout [UInt8], notation: Decimal.Notation) where Value == Decimal.Format64",
+                expected: 1
+            ) {
+                var buffer: [UInt8] = []
+                Self.format64.text.render(appending: &buffer)
+                Benchmark.consume(buffer)
+            }
+        }
+
+        @Test
+        func `Format128.text.render(appending:notation:) allocates only the new array`() {
+            Self.record(
+                "Decimal.Text.render(appending: inout [UInt8], notation: Decimal.Notation) where Value == Decimal.Format128",
+                expected: 1
+            ) {
+                var buffer: [UInt8] = []
+                Self.format128.text.render(appending: &buffer)
+                Benchmark.consume(buffer)
             }
         }
 
@@ -289,6 +310,36 @@
                 do { Benchmark.consume(try Decimal.Format32.text(Self.digits)) } catch {}
                 do { Benchmark.consume(try Decimal.Format64.text(Self.digits)) } catch {}
                 do { Benchmark.consume(try Decimal.Format128.text(Self.digits)) } catch {}
+            }
+        }
+
+        @Test
+        func `Format32.text(_:context:) parses a span`() {
+            Self.record(
+                "Decimal.Text.Parse.callAsFunction(_: Span<UInt8>, context: Decimal.Context) where Value == Decimal.Format32",
+                expected: 0
+            ) {
+                do { Benchmark.consume(try Decimal.Format32.text(Self.digits.span)) } catch {}
+            }
+        }
+
+        @Test
+        func `Format64.text(_:context:) parses a span`() {
+            Self.record(
+                "Decimal.Text.Parse.callAsFunction(_: Span<UInt8>, context: Decimal.Context) where Value == Decimal.Format64",
+                expected: 0
+            ) {
+                do { Benchmark.consume(try Decimal.Format64.text(Self.digits.span)) } catch {}
+            }
+        }
+
+        @Test
+        func `Format128.text(_:context:) parses a span`() {
+            Self.record(
+                "Decimal.Text.Parse.callAsFunction(_: Span<UInt8>, context: Decimal.Context) where Value == Decimal.Format128",
+                expected: 0
+            ) {
+                do { Benchmark.consume(try Decimal.Format128.text(Self.digits.span)) } catch {}
             }
         }
     }

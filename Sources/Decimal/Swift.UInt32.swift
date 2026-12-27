@@ -8,7 +8,7 @@ extension Swift::UInt32: Decimal.Coefficient.Magnitude {
 extension Swift::UInt32 {
 
     public init?(exactly value: Decimal.Format32) {
-        guard value.test.finite, let integer: Self = Decimal.Coefficient.integer(value.test.zero ? 0 : value.coefficient, exponent: value.quantum, sign: value.sign) else {
+        guard value.test.finite, let integer: Self = Decimal.Coefficient.integer(value.canonicalCoefficient, exponent: value.quantum, sign: value.sign) else {
             return nil
         }
         self = integer

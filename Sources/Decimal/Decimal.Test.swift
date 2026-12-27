@@ -36,7 +36,10 @@ extension Decimal.Test where Value: Decimal.Layout {
     }
 
     public var finite: Bool {
-        !nan && !infinite
+        switch base.classification {
+        case .quiet, .signaling, .infinite: false
+        case .zero, .subnormal, .normal: true
+        }
     }
 
     public var zero: Bool {

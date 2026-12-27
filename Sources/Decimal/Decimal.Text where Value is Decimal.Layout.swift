@@ -7,7 +7,12 @@ extension Decimal.Text where Value: Decimal.Layout {
         appending buffer: inout [UInt8]
     ) {
         let classification = base.classification
-        Self.reserve(notation == .plain ? abs(Int(exponent)) + 64 : 64, in: &buffer)
+        let room =
+            switch notation {
+            case .plain: abs(Int(exponent)) + 64
+            case .scientific, .engineering: 64
+            }
+        Self.reserve(room, in: &buffer)
 
         if base.sign == .minus {
             buffer.append(UInt8(ascii: "-"))

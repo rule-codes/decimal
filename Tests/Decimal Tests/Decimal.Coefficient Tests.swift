@@ -55,6 +55,14 @@ import Testing
         #expect(nines.adding(nines).adding(Wide(2)) == Wide.multiplied(Wide(2), byPowerOf10: 76))
     }
 
+    @Test func `a sum takes the sign of the larger value`() {
+        let ten = (sign: FloatingPointSign.plus, coefficient: Wide(1), exponent: 1 as Decimal.Exponent)
+        let less = (sign: FloatingPointSign.minus, coefficient: Wide(25), exponent: 0 as Decimal.Exponent)
+        #expect(Wide.sum(ten, less) == (.minus, Wide(15), 0, false))
+        #expect(Wide.sum(less, ten) == (.minus, Wide(15), 0, false))
+        #expect(Wide.sum(less, less) == (.minus, Wide(50), 0, false))
+    }
+
     @Test func `a square root is the largest integer whose square fits`() {
         for value in Self.wides {
             let root = value.squareRoot()

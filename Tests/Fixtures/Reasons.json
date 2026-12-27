@@ -1,0 +1,30 @@
+[
+  {
+    "place": "Sources/Decimal/Decimal.Class.swift init arithmetic",
+    "digest": "67d7778a36758dfc-36e3530bc0896364",
+    "claim": "safe",
+    "reason": "The loop `while remaining >= 10` runs this line only while the value is 10 or more, so its type holds 10, the divisor is not 0, and a tenth of it fits.",
+    "writer": 9690
+  },
+  {
+    "place": "Sources/Decimal/Decimal.Coefficient.Wide.swift narrowed unseen",
+    "digest": "5af736a99a6d38b7-128a5b39f76688d0",
+    "claim": "safe",
+    "reason": "`guard high < divisor` returns before this line unless the high half is below the divisor. The divisor is then not 0 and the quotient fits in 128 bits, which is all the division needs.",
+    "writer": 9690
+  },
+  {
+    "place": "Sources/Decimal/Decimal.Text where Value is Decimal.Layout.swift reserve precondition",
+    "digest": "f985c8f41bdd018a-7233b45ceda67847",
+    "claim": "safe",
+    "reason": "The line before, `append(zeros: count, to: &buffer)`, adds exactly `count` elements where it is above 0, and render hands on a count of at least 64.",
+    "writer": 9690
+  },
+  {
+    "place": "Sources/Decimal/Decimal.Text where Value is Decimal.Layout.swift append unseen",
+    "digest": "045cdfe44be28733-90c7016ad81fea9b",
+    "claim": "safe",
+    "reason": "`guard count > 0` returns before this line for a count of 0 or less, and repeatElement takes every count that is not negative.",
+    "writer": 9690
+  }
+]

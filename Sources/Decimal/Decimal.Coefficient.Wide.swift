@@ -68,10 +68,9 @@ extension Decimal.Coefficient.Wide {
             return nil
         }
         let (highQuotient, highRemainder) = high.quotientAndRemainder(dividingBy: divisor)
-        guard let (lowQuotient, remainder) = Self(high: highRemainder, low: low).narrowed(by: divisor) else {
-            return nil
+        return Self(high: highRemainder, low: low).narrowed(by: divisor).map { low in
+            (Self(high: highQuotient, low: low.quotient), low.remainder)
         }
-        return (Self(high: highQuotient, low: lowQuotient), remainder)
     }
 
     func narrowed(by divisor: UInt128) -> (quotient: UInt128, remainder: UInt128)? {

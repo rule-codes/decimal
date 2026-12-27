@@ -48,114 +48,23 @@ extension Decimal.Operation where Value == Decimal.Format128 {
             return Decimal.Outcome(value: a, status: .none)
         }
 
-        let signA = a.sign
-        let signB = b.sign
-        let coeffA = a.coefficient
-        let coeffB = b.coefficient
-        let expA = a.quantum
-        let expB = b.quantum
-
-        if expA < expB {
-            let diff = expB - expA
-            let digitsFar = Decimal.Coefficient.digitCount(coeffA)
-            let digitsNear = Decimal.Coefficient.digitCount(coeffB)
-            let threshold = Int(context.precision) + digitsFar - digitsNear + 1
-            if Int(diff) <= threshold {
-                let scaledB = Decimal.Coefficient.Wide.multiplied(
-                    Decimal.Coefficient.Wide(coeffB),
-                    byPowerOf10: Int(diff)
-                )
-                let wideA = Decimal.Coefficient.Wide(coeffA)
-                let resultSign: FloatingPointSign
-                let wideSum: Decimal.Coefficient.Wide
-                if signA == signB {
-                    resultSign = signA
-                    wideSum = wideA.adding(scaledB)
-                } else if wideA >= scaledB {
-                    resultSign = signA
-                    wideSum = wideA.distance(to: scaledB)
-                } else {
-                    resultSign = signB
-                    wideSum = scaledB.distance(to: wideA)
-                }
-                if wideSum.isZero {
-                    let zeroSign: FloatingPointSign = context.rounding == .down ? .minus : .plus
-                    return Decimal.Outcome(value: .zero(sign: zeroSign), status: .none)
-                }
-                let (reduced, shift, sticky) = wideSum.reducedToFitUInt128()
-                return Value.fitted(
-                    sign: resultSign,
-                    coefficient: Decimal.Coefficient.Wide(reduced),
-                    exponent: expA + Decimal.Exponent(clamping: shift),
-                    sticky: sticky,
-                    context: context
-                )
-            }
-            return addFar(other, context: context)
-        } else if expB < expA {
-            let diff = expA - expB
-            let digitsFar = Decimal.Coefficient.digitCount(coeffB)
-            let digitsNear = Decimal.Coefficient.digitCount(coeffA)
-            let threshold = Int(context.precision) + digitsFar - digitsNear + 1
-            if Int(diff) <= threshold {
-                let scaledA = Decimal.Coefficient.Wide.multiplied(
-                    Decimal.Coefficient.Wide(coeffA),
-                    byPowerOf10: Int(diff)
-                )
-                let wideB = Decimal.Coefficient.Wide(coeffB)
-                let resultSign: FloatingPointSign
-                let wideSum: Decimal.Coefficient.Wide
-                if signA == signB {
-                    resultSign = signA
-                    wideSum = scaledA.adding(wideB)
-                } else if scaledA >= wideB {
-                    resultSign = signA
-                    wideSum = scaledA.distance(to: wideB)
-                } else {
-                    resultSign = signB
-                    wideSum = wideB.distance(to: scaledA)
-                }
-                if wideSum.isZero {
-                    let zeroSign: FloatingPointSign = context.rounding == .down ? .minus : .plus
-                    return Decimal.Outcome(value: .zero(sign: zeroSign), status: .none)
-                }
-                let (reduced, shift, sticky) = wideSum.reducedToFitUInt128()
-                return Value.fitted(
-                    sign: resultSign,
-                    coefficient: Decimal.Coefficient.Wide(reduced),
-                    exponent: expB + Decimal.Exponent(clamping: shift),
-                    sticky: sticky,
-                    context: context
-                )
-            }
+        let exponent = Swift.min(a.quantum, b.quantum)
+        guard
+            let left = Decimal.Coefficient.multiplied(exactly: a.coefficient, byPowerOf10: Int(a.quantum) - Int(exponent)),
+            let right = Decimal.Coefficient.multiplied(exactly: b.coefficient, byPowerOf10: Int(b.quantum) - Int(exponent))
+        else {
             return addFar(other, context: context)
         }
 
-        let resultSign: FloatingPointSign
-        let resultCoeff: UInt128
-
-        if signA == signB {
-            resultSign = signA
-            resultCoeff = coeffA + coeffB
-        } else {
-            if coeffA >= coeffB {
-                resultSign = signA
-                resultCoeff = coeffA - coeffB
-            } else {
-                resultSign = signB
-                resultCoeff = coeffB - coeffA
-            }
+        guard a.sign == b.sign || left != right else {
+            return Decimal.Outcome(value: .zero(sign: context.rounding == .down ? .minus : .plus), status: .none)
         }
 
-        if resultCoeff == 0 {
-            let zeroSign: FloatingPointSign = context.rounding == .down ? .minus : .plus
-            return Decimal.Outcome(value: .zero(sign: zeroSign), status: .none)
-        }
-
+        let (wideLeft, wideRight) = (Decimal.Coefficient.Wide(left), Decimal.Coefficient.Wide(right))
         return Value.fitted(
-            sign: resultSign,
-            coefficient: Decimal.Coefficient.Wide(resultCoeff),
-            exponent: expA,
+            sign: left > right ? a.sign : b.sign,
+            coefficient: a.sign == b.sign ? wideLeft.adding(wideRight) : wideLeft.distance(to: wideRight),
+            exponent: exponent,
             context: context
         )
     }
@@ -216,65 +125,22 @@ extension Decimal.Operation where Value == Decimal.Format128 {
             return baseNeg ? .less : .greater
         }
 
-        let magnitudeOrder = compareMagnitude(other)
-
-        if baseNeg {
-            switch magnitudeOrder {
-            case .less: return .greater
-            case .greater: return .less
-            case .equal: return .equal
-            case .unordered: return .unordered
-            }
-        }
-        return magnitudeOrder
+        return baseNeg ? other.operation.compareMagnitude(base) : compareMagnitude(other)
     }
 
     @usableFromInline
     internal func compareMagnitude(_ other: Value) -> Decimal.Compare {
-        let aCoef = base.coefficient
-        let bCoef = other.coefficient
-        let aExp = base.quantum
-        let bExp = other.quantum
-
-        if aExp == bExp {
-            if aCoef < bCoef { return .less }
-            if aCoef > bCoef { return .greater }
+        let gap = Int(base.quantum) - Int(other.quantum)
+        guard let left = Decimal.Coefficient.multiplied(exactly: base.coefficient, byPowerOf10: gap) else {
+            return .greater
+        }
+        guard let right = Decimal.Coefficient.multiplied(exactly: other.coefficient, byPowerOf10: 0 - gap) else {
+            return .less
+        }
+        if left == right {
             return .equal
         }
-
-        let diff = Int(aExp) - Int(bExp)
-
-        if diff > 34 { return .greater }
-        if diff < -34 { return .less }
-
-        guard diff > 0 else {
-
-            var scaled = bCoef
-            for _ in 0..<(-diff) {
-                let (result, overflow) = scaled.multipliedReportingOverflow(by: 10)
-                if overflow {
-
-                    return .less
-                }
-                scaled = result
-            }
-            if aCoef > scaled { return .greater }
-            if aCoef < scaled { return .less }
-            return .equal
-        }
-
-        var scaled = aCoef
-        for _ in 0..<diff {
-            let (result, overflow) = scaled.multipliedReportingOverflow(by: 10)
-            if overflow {
-
-                return .greater
-            }
-            scaled = result
-        }
-        if scaled > bCoef { return .greater }
-        if scaled < bCoef { return .less }
-        return .equal
+        return left < right ? .less : .greater
     }
 }
 
@@ -318,38 +184,16 @@ extension Decimal.Operation where Value == Decimal.Format128 {
             return Decimal.Outcome(value: .zero(sign: resultSign), status: .none)
         }
 
-        let coeffA = a.coefficient
-        let coeffB = b.canonicalCoefficient
-        var expA = a.quantum
-        let expB = b.quantum
-
-        let targetDigits = Int(context.precision) + 2
-
-        var digitsA = 0
-        var temp = coeffA
-        while temp > 0 {
-            digitsA += 1
-            temp /= 10
-        }
-
-        var dividend = Decimal.Coefficient.Wide(coeffA)
-        let scaleUp = targetDigits + 34 - digitsA
-        if scaleUp > 0 {
-            dividend = Decimal.Coefficient.Wide.multiplied(dividend, byPowerOf10: scaleUp)
-
-            expA -= Decimal.Exponent(clamping: scaleUp)
-        }
-
-        guard let (quotient, remainder) = dividend.divided(by: coeffB) else {
+        let scale = Int(context.precision) &+ 36 &- Decimal.Coefficient.digitCount(a.coefficient)
+        let dividend = Decimal.Coefficient.Wide.multiplied(Decimal.Coefficient.Wide(a.coefficient), byPowerOf10: scale)
+        guard let (quotient, remainder) = dividend.divided(by: b.canonicalCoefficient) else {
             return Decimal.Outcome(value: .infinity(sign: resultSign), status: .divide)
         }
-
-        let resultExp = expA - expB
 
         return Value.fitted(
             sign: resultSign,
             coefficient: quotient,
-            exponent: resultExp,
+            exponent: a.quantum - Decimal.Exponent(clamping: scale) - b.quantum,
             sticky: remainder != 0,
             context: context
         )
@@ -539,8 +383,7 @@ extension Decimal.Operation where Value == Decimal.Format128 {
             case .quiet: return negative ? 0 : 7
             case .signaling: return negative ? 1 : 6
             case .infinite: return negative ? 2 : 5
-            case .normal, .subnormal: return negative ? 3 : 4
-            case .zero: return negative ? 3 : 4
+            case .normal, .subnormal, .zero: return negative ? 3 : 4
             }
         }
 
@@ -551,25 +394,17 @@ extension Decimal.Operation where Value == Decimal.Format128 {
             return baseRank < otherRank ? .less : .greater
         }
 
-        if baseClass == .zero && otherClass == .zero {
-            return cohortOrder(other)
-        }
-
         if baseClass == .quiet || baseClass == .signaling {
-
             let basePayload = base.low
             let otherPayload = other.low
             if basePayload == otherPayload { return .equal }
-            let payloadOrder: Order.Comparison = basePayload < otherPayload ? .less : .greater
-            return baseNeg ? (payloadOrder == .less ? .greater : .less) : payloadOrder
+            return (basePayload < otherPayload) != baseNeg ? .less : .greater
         }
 
-        let cmp = compare(other)
-        switch cmp {
+        switch compare(other) {
         case .less: return .less
-        case .equal: return cohortOrder(other)
         case .greater: return .greater
-        case .unordered: return .equal
+        case .equal, .unordered: return cohortOrder(other)
         }
     }
 }

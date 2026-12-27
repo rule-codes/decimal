@@ -16,14 +16,14 @@ import Testing
         #expect(Decimal.Format64(12 as UInt64).flatMap { UInt64(exactly: $0) } == 12)
     }
 
-    @Test func `values with other exponents and signs add up in either order`() {
-        let large = Decimal.Format128.encode(sign: .plus, exponent: 3, coefficient: 2)
-        let small = Decimal.Format128.encode(sign: .minus, exponent: 0, coefficient: 5)
-        let most = Decimal.Format128.encode(sign: .minus, exponent: 0, coefficient: 7_000)
+    @Test func `values with other exponents and signs add up in either order`() throws {
+        let large = try #require(Decimal.Format128.encode(sign: .plus, exponent: 3, coefficient: 2))
+        let small = try #require(Decimal.Format128.encode(sign: .minus, exponent: 0, coefficient: 5))
+        let most = try #require(Decimal.Format128.encode(sign: .minus, exponent: 0, coefficient: 7_000))
         #expect(large + small == 1_995 && small + large == 1_995)
         #expect(large + most == -5_000 && most + large == -5_000)
         #expect(large - small == 2_005 && large.negated + small == -2_005 && small + large.negated == -2_005)
-        let same = Decimal.Format128.encode(sign: .minus, exponent: 0, coefficient: 2_000)
+        let same = try #require(Decimal.Format128.encode(sign: .minus, exponent: 0, coefficient: 2_000))
         #expect((large + same).isZero && (same + large).isZero)
     }
 

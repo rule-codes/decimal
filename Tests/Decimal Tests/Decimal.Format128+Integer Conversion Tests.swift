@@ -22,9 +22,9 @@ extension `Decimal.Format128 Tests`.`Decimal128 integer conversions preserve rep
         #expect(Int64(exactly: value) == Int64.min)
     }
 
-    @Test func `Directly encoded negative coefficients recover Int64 minimum`() {
+    @Test func `Directly encoded negative coefficients recover Int64 minimum`() throws {
         let magnitude = UInt128(UInt64(Int64.max)) + 1
-        let encoded = Decimal.Format128.encode(sign: .minus, exponent: 0, coefficient: magnitude)
+        let encoded = try #require(Decimal.Format128.encode(sign: .minus, exponent: 0, coefficient: magnitude))
         #expect(Int64(exactly: encoded) == Int64.min)
     }
 }

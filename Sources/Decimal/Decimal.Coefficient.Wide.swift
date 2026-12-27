@@ -31,8 +31,9 @@ extension Decimal.Coefficient.Wide {
 extension Decimal.Coefficient.Wide {
 
     func multipliedBy10() -> Self {
-        let (carry, newLow) = low.multipliedFullWidth(by: 10)
-        return Self(high: high &* 10 &+ carry, low: newLow)
+        let bottom = UInt128(UInt64(truncatingIfNeeded: low)) &* 10
+        let top = (low >> 64) &* 10 &+ (bottom >> 64)
+        return Self(high: high &* 10 &+ (top >> 64), low: low &* 10)
     }
 
     static func multiplied(_ value: Self, byPowerOf10 count: Int) -> Self {
@@ -78,19 +79,6 @@ extension Decimal.Coefficient.Wide {
             return nil
         }
         return divisor.dividingFullWidth((high: high, low: low))
-    }
-
-    func reducedToFitUInt128() -> (coefficient: UInt128, shift: Int, sticky: Bool) {
-        var value = self
-        var shift = 0
-        var sticky = false
-        while value.high != 0 {
-            let (quotient, remainder) = value.dividedBy10()
-            if remainder != 0 { sticky = true }
-            value = quotient
-            shift += 1
-        }
-        return (value.low, shift, sticky)
     }
 }
 

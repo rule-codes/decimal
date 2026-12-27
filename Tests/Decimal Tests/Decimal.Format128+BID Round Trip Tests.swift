@@ -39,7 +39,7 @@ extension `Decimal.Format128 Tests`.`Decimal128 BID encoding preserves finite co
         #expect(value.coefficient == expectedCoefficient)
     }
 
-    @Test func `Decimal coefficients round trip across BID encoding forms`() {
+    @Test func `Decimal coefficients round trip across BID encoding forms`() throws {
         let exponent = Decimal.Exponent(100)
         let coefficients: [UInt128] = [
             UInt128(123_456),
@@ -47,10 +47,12 @@ extension `Decimal.Format128 Tests`.`Decimal128 BID encoding preserves finite co
         ]
 
         for coefficient in coefficients {
-            let encoded = Decimal.Format128.encode(
-                sign: .plus,
-                exponent: exponent,
-                coefficient: coefficient
+            let encoded = try #require(
+                Decimal.Format128.encode(
+                    sign: .plus,
+                    exponent: exponent,
+                    coefficient: coefficient
+                )
             )
             #expect(encoded.quantum == exponent)
             #expect(encoded.coefficient == coefficient)

@@ -72,7 +72,7 @@ extension `Decimal.Format128 Tests` {
             #expect(Decimal.Format128(-12_345 as Int16) == -12_345)
             #expect(Decimal.Format128(UInt64.max) == (try Self.read("18446744073709551615")))
             #expect(Decimal.Format128(UInt128(10_000_000_000_000_000_000_000_000_000_000_005) * 10 + 1) == (try Self.read("1.000000000000000000000000000000001e35")))
-            #expect(Decimal.Format128(exactly: UInt64.max) == nil)
+            #expect(Decimal.Format128(exactly: UInt64.max).flatMap { UInt64(exactly: $0) } == .max)
             #expect(Decimal.Format128(exactly: 12_345 as Int16) == 12_345)
         }
 

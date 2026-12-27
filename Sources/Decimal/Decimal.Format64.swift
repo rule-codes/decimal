@@ -681,10 +681,17 @@ extension Decimal.Format64: Swift::Numeric {
     }
 
     public init?<T: BinaryInteger>(exactly source: T) {
-        guard let int64 = Int64(exactly: source) else {
+        guard
+            let exact = Decimal.Coefficient.exact(
+                source.magnitude,
+                to: UInt64.self,
+                precision: Self.precision,
+                greatest: Self.exponent.max
+            )
+        else {
             return nil
         }
-        self.init(int64)
+        self = .packed(sign: source < 0 ? .minus : .plus, exponent: exact.exponent, coefficient: exact.coefficient)
     }
 
     public static func * (lhs: Self, rhs: Self) -> Self {

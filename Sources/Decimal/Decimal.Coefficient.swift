@@ -86,6 +86,27 @@ extension Decimal.Coefficient {
         }
         return (Coefficient(truncatingIfNeeded: value), exponent, sticky)
     }
+
+    static func exact<Coefficient: Magnitude>(
+        _ magnitude: some BinaryInteger,
+        to _: Coefficient.Type,
+        precision: Decimal.Precision,
+        greatest: Decimal.Exponent
+    ) -> (coefficient: Coefficient, exponent: Decimal.Exponent)? {
+        let narrow = narrowed(magnitude, to: Coefficient.self)
+        let rounded = round(
+            coefficient: narrow.coefficient,
+            exponent: Decimal.Exponent(clamping: narrow.exponent),
+            sign: .plus,
+            rounding: .even,
+            precision: precision,
+            sticky: narrow.sticky
+        )
+        guard rounded.status == .none, rounded.exponent <= greatest else {
+            return nil
+        }
+        return (rounded.coefficient, rounded.exponent)
+    }
 }
 
 extension Decimal.Coefficient {

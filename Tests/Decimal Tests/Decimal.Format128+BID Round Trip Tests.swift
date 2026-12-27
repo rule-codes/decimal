@@ -19,23 +19,20 @@ extension `Decimal.Format128 Tests`.`Decimal128 BID encoding preserves finite co
 
 extension `Decimal.Format128 Tests`.`Decimal128 BID encoding preserves finite coefficients`.`Decimal128 BID round trips preserve coefficients across encoding forms` {
 
-    @Test func `Finite form two encodings preserve their coefficient and classify as zero, being above the maximum`() {
-        let biasedExponent: UInt64 = 6276
-        let g0g1: UInt64 = 0b11 << 61
-        let g2: UInt64 = 0b1 << 60
-        let coeffHighMasked: UInt64 = 0x1
-        let high = g0g1 | g2 | (biasedExponent << 46) | coeffHighMasked
+    @Test(arguments: [-6_176, 100, 2_100, 6_111])
+    func `Finite form two encodings preserve their exponent and coefficient and classify as zero, being above the maximum`(exponent: Int) {
+        let top: UInt64 = 0x0000_4000_0000_0001
+        let high = 0b11 << 61 | UInt64(exponent + 6_176) << 47 | top
         let low: UInt64 = 0x1234_5678_9ABC_DEF0
 
         let value = Decimal.Format128(high: high, low: low)
-        let expectedCoefficient =
-            (UInt128(coeffHighMasked | (UInt64(8) << 46)) << 64) | UInt128(low)
+        let expectedCoefficient = (UInt128(top | 0b1000 << 46) << 64) | UInt128(low)
 
         #expect(expectedCoefficient > Decimal.Format128.coefficientMax())
         #expect(value.classification == .zero)
         #expect(!value.test.infinite)
         #expect(!value.test.nan)
-        #expect(value.quantum == Decimal.Exponent(100))
+        #expect(value.quantum == Decimal.Exponent(clamping: exponent))
         #expect(value.coefficient == expectedCoefficient)
     }
 

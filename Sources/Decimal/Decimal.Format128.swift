@@ -87,7 +87,7 @@ extension Decimal.Format128 {
                 return Decimal.Exponent(0)
             }
 
-            let biasedExponent = Int((high >> 46) & 0x3FFF)
+            let biasedExponent = Int((high >> 47) & 0x3FFF)
             return Decimal.Exponent(clamping: biasedExponent &- Self.bias)
         }
 
@@ -107,7 +107,7 @@ extension Decimal.Format128 {
                 return (UInt128(highPart) << 64) | UInt128(low)
             }
 
-            let highPart = (high & 0x0000_3FFF_FFFF_FFFF) | (UInt64(8) << 46)
+            let highPart = (high & 0x0000_7FFF_FFFF_FFFF) | (UInt64(8) << 46)
             return (UInt128(highPart) << 64) | UInt128(low)
         }
 

@@ -27,6 +27,8 @@ extension `Decimal.Format128 Tests` {
             let value = Decimal.Format128(high: (6_176 << 49) | 0x0001_FFFF_FFFF_FFFF, low: .max)
             #expect(value.isZero)
             #expect(!value.isCanonical)
+            #expect(value.exponent == .min && value.significand == 0 && value.squareRoot() == 0)
+            #expect(Decimal.Format128(1).operation.divide(value) == Decimal.Outcome(value: .infinity, status: .divide))
             #expect(Decimal.Format128(1).isCanonical && Decimal.Format128.infinity.isCanonical && Decimal.Format128.nan.isCanonical)
         }
 

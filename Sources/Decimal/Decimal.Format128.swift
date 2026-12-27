@@ -485,10 +485,9 @@ extension Decimal.Format128 {
         let target = Int(self.quantum) + Int(Decimal.Exponent(clamping: power))
         if target > Int(Self.exponent.max) {
             let shift = target - Int(Self.exponent.max)
-            guard Decimal.Coefficient.digitCount(coefficient) + shift <= Int(Self.precision) else {
+            guard let padded = Decimal.Coefficient.padded(coefficient, byPowerOf10: shift, precision: Self.precision) else {
                 return .infinity(sign: sign)
             }
-            let padded = Decimal.Coefficient.multiplied(coefficient, byPowerOf10: shift)
             return .packed(sign: sign, exponent: Self.exponent.max, coefficient: padded)
         }
         if target < Int(Self.exponent.min) {

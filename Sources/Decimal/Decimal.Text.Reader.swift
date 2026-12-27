@@ -114,7 +114,16 @@ extension Decimal.Text.Reader {
             sticky: sticky
         )
         if rounded.exponent > context.exponent.max {
-            throw .high
+            guard
+                let padded = Decimal.Coefficient.padded(
+                    rounded.coefficient,
+                    byPowerOf10: Int(rounded.exponent) - Int(context.exponent.max),
+                    precision: context.precision
+                )
+            else {
+                throw .high
+            }
+            return .finite(coefficient: padded, exponent: context.exponent.max)
         }
         if rounded.exponent < context.exponent.min {
             throw .low

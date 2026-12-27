@@ -27,7 +27,8 @@ import Testing
         context.precision = try #require(Decimal.Precision(rawValue: 3))
         context.exponent = Decimal.Exponent.Bounds(min: -2, max: 2)
         #expect(try Decimal.Format64.text([UInt8]("9.996".utf8), context: context) == 10)
-        #expect(throws: Decimal.Error.high) { try Decimal.Format64.text([UInt8]("1E3".utf8), context: context) }
+        #expect(try Decimal.Format64.text([UInt8]("1E3".utf8), context: context).quantum == 2)
+        #expect(throws: Decimal.Error.high) { try Decimal.Format64.text([UInt8]("1E5".utf8), context: context) }
         #expect(throws: Decimal.Error.low) { try Decimal.Format64.text([UInt8]("1E-3".utf8), context: context) }
         #expect(try Decimal.Format64.text([UInt8]("1E2".utf8), context: context) == 100)
         #expect(try Decimal.Format64.text([UInt8]("1E-2".utf8), context: context).quantum == -2)

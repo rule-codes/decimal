@@ -54,6 +54,21 @@ extension Decimal.Coefficient {
         return result
     }
 
+    static func padded<Coefficient: Magnitude>(
+        _ coefficient: Coefficient,
+        byPowerOf10 count: Int,
+        precision: Decimal.Precision
+    ) -> Coefficient? {
+        guard
+            coefficient != 0,
+            let padded = multiplied(exactly: coefficient, byPowerOf10: count),
+            UInt128(truncatingIfNeeded: padded) <= greatestCoefficient(precision: precision)
+        else {
+            return nil
+        }
+        return padded
+    }
+
     static func narrowed<Source: BinaryInteger, Coefficient: Magnitude>(
         _ magnitude: Source,
         to _: Coefficient.Type
@@ -260,6 +275,10 @@ extension Decimal.Coefficient {
 
         var status: Decimal.Status = fraction == nil ? .none : .inexact
         if resultExponent > context.exponent.max {
+            let shift = Int(resultExponent) - Int(context.exponent.max)
+            if let padded = padded(result, byPowerOf10: shift, precision: context.precision) {
+                return (.finite(coefficient: padded, exponent: context.exponent.max), status)
+            }
             status.formUnion([.overflow, .inexact])
             guard overflowsToInfinity(sign: sign, rounding: context.rounding) else {
                 return (

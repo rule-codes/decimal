@@ -1,4 +1,3 @@
-import Division
 import Rounding
 
 extension Decimal {
@@ -8,228 +7,106 @@ extension Decimal {
 
 extension Decimal.Coefficient {
 
-    static func digitCount(_ coefficient: UInt64) -> Int {
+    static func digitCount<Coefficient: Magnitude>(_ coefficient: Coefficient) -> Int {
         var digits = 0
-        var temp = coefficient
-        while temp > 0 {
+        var rest = coefficient
+        while rest > 0 {
             digits += 1
-            temp /= 10
+            rest = rest.tenth.quotient
         }
         return digits
     }
 
     static func digitCount(_ coefficient: UInt128) -> Int {
         var digits = 0
-        var temp = coefficient
-        while temp > 0 {
+        var rest = coefficient
+        while rest > UInt128(UInt64.max) {
             digits += 1
-            temp /= 10
+            rest /= 10
         }
-        return digits
+        return digits + digitCount(UInt64(truncatingIfNeeded: rest))
     }
 }
 
 extension Decimal.Coefficient {
 
-    static func round(
-        coefficient: UInt64,
-        exponent: Decimal.Exponent,
-        sign: FloatingPointSign,
-        rounding: Rounding::Rounding,
-        precision: Decimal.Precision,
-        sticky: Bool = false
-    ) -> (coefficient: UInt32, exponent: Decimal.Exponent, status: Decimal.Status) {
-        let c = coefficient
-        var e = exponent
-        var status: Decimal.Status = .none
-
-        var digits = 0
-        var temp = c
-        while temp > 0 {
-            digits += 1
-            temp /= 10
+    static func fraction(leading: some BinaryInteger, rest: Bool) -> Order.Comparison? {
+        if leading > 5 || (leading == 5 && rest) {
+            .greater
+        } else if leading == 5 {
+            .equal
+        } else if leading != 0 || rest {
+            .less
+        } else {
+            nil
         }
-
-        if digits <= Int(precision) {
-            return (UInt32(truncatingIfNeeded: c), e, sticky ? .inexact : status)
-        }
-
-        let roundDigits = digits - Int(precision)
-
-        var divisor: UInt64 = 1
-        for _ in 0..<roundDigits {
-            divisor *= 10
-        }
-
-        let quotient = c / divisor
-        let remainder = c % divisor
-        let halfDivisor = divisor / 2
-
-        let remainderPositive = remainder > 0 || sticky
-        let isAboveHalf = remainder > halfDivisor || (sticky && remainder == halfDivisor)
-        let isExactHalf = remainder == halfDivisor && !sticky
-
-        let comparison: Order.Comparison? =
-            remainderPositive ? (isAboveHalf ? .greater : (isExactHalf ? .equal : .less)) : nil
-        let roundUp = increments(
-            rounding,
-            sign: sign,
-            odd: quotient % 2 != 0,
-            fraction: comparison
-        )
-
-        var result = quotient
-        if roundUp {
-            result += 1
-        }
-
-        if remainderPositive {
-            status = .inexact
-        }
-
-        e += Decimal.Exponent(rawValue: roundDigits)
-
-        if result > UInt64(Decimal.Format32.coefficientMax()) {
-            result /= 10
-
-            e += 1
-        }
-
-        return (UInt32(truncatingIfNeeded: result), e, status)
     }
 
-    static func round(
-        coefficient: UInt128,
-        exponent: Decimal.Exponent,
-        sign: FloatingPointSign,
-        rounding: Rounding::Rounding,
-        precision: Decimal.Precision,
-        sticky: Bool = false
-    ) -> (coefficient: UInt64, exponent: Decimal.Exponent, status: Decimal.Status) {
-        let c = coefficient
-        var e = exponent
-        var status: Decimal.Status = .none
-
-        var digits = 0
-        var temp = c
-        while temp > 0 {
-            digits += 1
-            temp /= 10
+    static func dropping<Coefficient: Magnitude>(
+        _ count: Int,
+        from coefficient: Coefficient,
+        sticky: Bool
+    ) -> (quotient: Coefficient, fraction: Order.Comparison?) {
+        guard count > 0 else {
+            return (coefficient, sticky ? .less : nil)
         }
-
-        if digits <= Int(precision) {
-            return (UInt64(truncatingIfNeeded: c), e, sticky ? .inexact : status)
+        var value = coefficient
+        var leading: Coefficient = 0
+        var rest = sticky
+        for _ in 0..<count {
+            rest = rest || leading != 0
+            guard value != 0 else {
+                leading = 0
+                break
+            }
+            (value, leading) = value.tenth
         }
-
-        let roundDigits = digits - Int(precision)
-
-        var divisor: UInt128 = 1
-        for _ in 0..<roundDigits {
-            divisor *= 10
-        }
-
-        let quotient = c / divisor
-        let remainder = c % divisor
-        let halfDivisor = divisor / 2
-
-        let remainderPositive = remainder > 0 || sticky
-        let isAboveHalf = remainder > halfDivisor || (sticky && remainder == halfDivisor)
-        let isExactHalf = remainder == halfDivisor && !sticky
-
-        let comparison: Order.Comparison? =
-            remainderPositive ? (isAboveHalf ? .greater : (isExactHalf ? .equal : .less)) : nil
-        let roundUp = increments(
-            rounding,
-            sign: sign,
-            odd: quotient % 2 != 0,
-            fraction: comparison
-        )
-
-        var result = quotient
-        if roundUp {
-            result += 1
-        }
-
-        if remainderPositive {
-            status = .inexact
-        }
-
-        e += Decimal.Exponent(rawValue: roundDigits)
-
-        if result > UInt128(Decimal.Format64.coefficientMax()) {
-            result /= 10
-
-            e += 1
-        }
-
-        return (UInt64(truncatingIfNeeded: result), e, status)
+        return (value, fraction(leading: leading, rest: rest))
     }
 
-    static func round128(
-        coefficient: UInt128,
+    static func dropping<Coefficient: Magnitude>(
+        _ count: Int,
+        from coefficient: Coefficient,
+        sign: FloatingPointSign,
+        rounding: Rounding::Rounding
+    ) -> Coefficient {
+        let (quotient, fraction) = dropping(count, from: coefficient, sticky: false)
+        return increments(rounding, sign: sign, odd: quotient & 1 != 0, fraction: fraction) ? quotient &+ 1 : quotient
+    }
+
+    static func round<Coefficient: Magnitude>(
+        coefficient: Coefficient,
         exponent: Decimal.Exponent,
         sign: FloatingPointSign,
         rounding: Rounding::Rounding,
         precision: Decimal.Precision,
         sticky: Bool = false
-    ) -> (coefficient: UInt128, exponent: Decimal.Exponent, status: Decimal.Status) {
-        let c = coefficient
-        var e = exponent
-        var status: Decimal.Status = .none
-
-        var digits = 0
-        var temp = c
-        while temp > 0 {
-            digits += 1
-            temp /= 10
+    ) -> (coefficient: Coefficient, exponent: Decimal.Exponent, status: Decimal.Status) {
+        let greatest = Coefficient(clamping: greatestCoefficient(precision: precision))
+        var value = coefficient
+        var kept = exponent
+        var leading: Coefficient = 0
+        var rest = sticky
+        while value > greatest {
+            rest = rest || leading != 0
+            (value, leading) = value.tenth
+            kept += 1
         }
-
-        if digits <= Int(precision) {
-            return (c, e, sticky ? .inexact : status)
+        let fraction = fraction(leading: leading, rest: rest)
+        let status: Decimal.Status = fraction == nil ? .none : .inexact
+        guard increments(rounding, sign: sign, odd: value & 1 != 0, fraction: fraction) else {
+            return (value, kept, status)
         }
+        let (result, carried) = incremented(value, greatest: greatest)
+        return (result, carried ? kept + 1 : kept, status)
+    }
 
-        let roundDigits = digits - Int(precision)
-
-        var divisor: UInt128 = 1
-        for _ in 0..<roundDigits {
-            divisor *= 10
-        }
-
-        let quotient = c / divisor
-        let remainder = c % divisor
-        let halfDivisor = divisor / 2
-
-        let remainderPositive = remainder > 0 || sticky
-        let isAboveHalf = remainder > halfDivisor || (sticky && remainder == halfDivisor)
-        let isExactHalf = remainder == halfDivisor && !sticky
-
-        let comparison: Order.Comparison? =
-            remainderPositive ? (isAboveHalf ? .greater : (isExactHalf ? .equal : .less)) : nil
-        let roundUp = increments(
-            rounding,
-            sign: sign,
-            odd: quotient % 2 != 0,
-            fraction: comparison
-        )
-
-        var result = quotient
-        if roundUp {
-            result += 1
-        }
-
-        if remainderPositive {
-            status = .inexact
-        }
-
-        e += Decimal.Exponent(rawValue: roundDigits)
-
-        if result > Decimal.Format128.coefficientMax() {
-            result /= 10
-
-            e += 1
-        }
-
-        return (result, e, status)
+    static func incremented<Coefficient: Magnitude>(
+        _ coefficient: Coefficient,
+        greatest: Coefficient
+    ) -> (coefficient: Coefficient, carried: Bool) {
+        let next = coefficient &+ 1
+        return next > greatest ? (next.tenth.quotient, true) : (next, false)
     }
 }
 
@@ -251,31 +128,39 @@ extension Decimal.Coefficient {
 
 extension Decimal.Coefficient {
 
-    static func dropping<Coefficient: FixedWidthInteger & UnsignedInteger>(
-        _ digits: Int,
-        from coefficient: Coefficient,
-        sign: FloatingPointSign,
-        rounding: Rounding::Rounding
-    ) -> Coefficient {
-        guard digits > 0 else {
-            return coefficient
+    static func integer<Coefficient: Magnitude, Result: FixedWidthInteger>(
+        _ coefficient: Coefficient,
+        exponent: Decimal.Exponent,
+        sign: FloatingPointSign
+    ) -> Result? {
+        guard coefficient != 0 else {
+            return 0
         }
-        guard digits <= 37 else {
-            let up = increments(rounding, sign: sign, odd: false, fraction: coefficient == 0 ? nil : .less)
-            return up ? 1 : 0
+        var magnitude = coefficient
+        var exponent = Int(exponent)
+        while exponent < 0 {
+            let (quotient, remainder) = magnitude.tenth
+            guard remainder == 0 else {
+                return nil
+            }
+            magnitude = quotient
+            exponent += 1
         }
-        var divisor: Int128 = 1
-        for _ in 0..<digits {
-            divisor *= 10
+        while exponent > 0 {
+            let (product, overflow) = magnitude.multipliedReportingOverflow(by: 10)
+            guard !overflow else {
+                return nil
+            }
+            magnitude = product
+            exponent -= 1
         }
-        let dividend = sign == .minus ? -Int128(coefficient) : Int128(coefficient)
-        let quotient: Int128
-        do {
-            quotient = try Division.rounded(dividend, by: divisor, rounding: rounding).quotient
-        } catch {
-            quotient = dividend / divisor
+        guard sign == .minus else {
+            return Result(exactly: magnitude)
         }
-        return Coefficient(quotient.magnitude)
+        guard magnitude <= Result.min.magnitude else {
+            return nil
+        }
+        return 0 &- Result(truncatingIfNeeded: magnitude)
     }
 }
 
@@ -290,11 +175,19 @@ extension Decimal.Coefficient {
     }
 
     static func greatestCoefficient(precision: Decimal.Precision) -> UInt128 {
-        var power: UInt128 = 1
-        for _ in 0..<Int(precision) {
-            power *= 10
+        switch precision {
+        case .format32: return 9_999_999
+        case .format64: return 9_999_999_999_999_999
+        case .format128: return 9_999_999_999_999_999_999_999_999_999_999_999
+        default: break
         }
-        return power - 1
+        var nines: UInt128 = 0
+        var left = Int(precision)
+        while left > 0 {
+            nines = nines &* 10 &+ 9
+            left -= 1
+        }
+        return nines
     }
 
     static func fit(
@@ -306,28 +199,21 @@ extension Decimal.Coefficient {
     ) -> (fit: Fit, status: Decimal.Status) {
         let precision = Int(context.precision)
         let digits = Swift.max(coefficient.digitCount, 1)
-        let leastNormalAdjusted = Int(context.exponent.min) + precision - 1
-        let tiny = Int(exponent) + digits - 1 < leastNormalAdjusted
-        let drop = Swift.max(digits - precision, Int(context.exponent.min) - Int(exponent), 0)
+        let tiny = Int(exponent) &+ digits < Int(context.exponent.min) &+ precision
+        let drop = Swift.max(digits &- precision, Int(context.exponent.min) - Int(exponent), 0)
 
-        let (quotient, comparison) = coefficient.droppingDigits(drop, sticky: sticky)
-        var result = quotient
-        var resultExponent = exponent + Decimal.Exponent(rawValue: drop)
-        let roundUp: Bool
-        do {
-            roundUp = try context.rounding.increments(sign: sign == .minus ? .minus : .plus, parity: quotient.low & 1 == 1 ? .odd : .even, fraction: comparison)
-        } catch {
-            roundUp = false
-        }
-        if roundUp {
-            result = result.adding(Decimal.Coefficient.Wide(1))
-            if result > Decimal.Coefficient.Wide(greatestCoefficient(precision: context.precision)) {
-                result = result.dividedBy10().quotient
+        let (quotient, fraction) = coefficient.droppingDigits(drop, sticky: sticky)
+        var result = quotient.low
+        var resultExponent = exponent + Decimal.Exponent(clamping: drop)
+        if increments(context.rounding, sign: sign, odd: result & 1 != 0, fraction: fraction) {
+            let next = incremented(result, greatest: greatestCoefficient(precision: context.precision))
+            result = next.coefficient
+            if next.carried {
                 resultExponent += 1
             }
         }
 
-        var status: Decimal.Status = comparison == nil ? .none : .inexact
+        var status: Decimal.Status = fraction == nil ? .none : .inexact
         if resultExponent > context.exponent.max {
             status.formUnion([.overflow, .inexact])
             guard overflowsToInfinity(sign: sign, rounding: context.rounding) else {
@@ -344,6 +230,6 @@ extension Decimal.Coefficient {
         if tiny, status.contains(.inexact) {
             status.formUnion(.underflow)
         }
-        return (.finite(coefficient: result.low, exponent: resultExponent), status)
+        return (.finite(coefficient: result, exponent: resultExponent), status)
     }
 }

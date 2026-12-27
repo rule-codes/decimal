@@ -298,7 +298,7 @@ extension Decimal.Operation where Value == Decimal.Format64 {
                 coeffA *= 10
             }
 
-            expA -= Decimal.Exponent(rawValue: scaleUp)
+            expA -= Decimal.Exponent(clamping: scaleUp)
         }
 
         let quotient = coeffA / coeffB

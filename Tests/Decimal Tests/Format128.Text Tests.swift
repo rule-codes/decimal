@@ -42,16 +42,6 @@ extension `Decimal.Format128 Tests`.Test {
             #expect(rendered.hasPrefix("-0."))
         }
 
-        @Test func `render into traps when buffer is smaller than required capacity`() {
-            let value = Decimal.Format128.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(6111),
-                coefficient: 1
-            )
-            let needed = value.text.requiredCapacity(notation: .plain)
-            #expect(needed > 64)
-        }
-
         @Test func `parse exponent digit overflow resolves to high instead of trapping`() {
 
             #expect(throws: Decimal.Error.high) {

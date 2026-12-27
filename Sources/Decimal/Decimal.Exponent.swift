@@ -2,10 +2,10 @@ extension Decimal {
 
     public struct Exponent: Sendable, Hashable {
 
-        public var rawValue: Int
+        public var rawValue: Int32
 
         @inlinable
-        public init(rawValue: Int) {
+        public init(rawValue: Int32) {
             self.rawValue = rawValue
         }
     }
@@ -14,22 +14,30 @@ extension Decimal {
 extension Decimal.Exponent {
 
     @inlinable
-    public static func + (lhs: Self, rhs: Self) -> Self {
-        Self(rawValue: lhs.rawValue + rhs.rawValue)
+    internal init(clamping value: Int) {
+        self.init(rawValue: Int32(clamping: value))
+    }
+}
+
+extension Decimal.Exponent {
+
+    @inlinable
+    internal static func + (lhs: Self, rhs: Self) -> Self {
+        Self(clamping: Int(lhs.rawValue) + Int(rhs.rawValue))
     }
 
     @inlinable
-    public static func - (lhs: Self, rhs: Self) -> Self {
-        Self(rawValue: lhs.rawValue - rhs.rawValue)
+    internal static func - (lhs: Self, rhs: Self) -> Self {
+        Self(clamping: Int(lhs.rawValue) - Int(rhs.rawValue))
     }
 
     @inlinable
-    public static func += (lhs: inout Self, rhs: Self) {
+    internal static func += (lhs: inout Self, rhs: Self) {
         lhs = lhs + rhs
     }
 
     @inlinable
-    public static func -= (lhs: inout Self, rhs: Self) {
+    internal static func -= (lhs: inout Self, rhs: Self) {
         lhs = lhs - rhs
     }
 }
@@ -78,7 +86,7 @@ extension Decimal.Exponent: Swift::Comparable {
 extension Decimal.Exponent: Swift::ExpressibleByIntegerLiteral {
 
     @inlinable
-    public init(integerLiteral value: Int) {
+    public init(integerLiteral value: Int32) {
         self.rawValue = value
     }
 }

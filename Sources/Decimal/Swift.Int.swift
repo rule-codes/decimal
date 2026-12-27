@@ -10,6 +10,6 @@ extension Swift::Int {
 
     @inlinable
     public init(_ exponent: Decimal.Exponent) {
-        self = exponent.rawValue
+        self = Int(exponent.rawValue)
     }
 }

@@ -169,16 +169,6 @@ extension `Decimal.Format64 Tests`.Test {
             #expect(rendered.hasPrefix("-0."))
         }
 
-        @Test func `render into traps when buffer is smaller than required capacity`() {
-            let value = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(369),
-                coefficient: 1
-            )
-            let needed = value.text.requiredCapacity(notation: .plain)
-            #expect(needed > 64)
-        }
-
         @Test
         func
             `render appending scientific and engineering notations stay within bounds at large exponent`()

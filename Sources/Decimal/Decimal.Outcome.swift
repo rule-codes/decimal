@@ -18,12 +18,8 @@ extension Decimal.Outcome where Value: Sendable & Hashable {
 
     public func trapped(by traps: Decimal.Status) throws(Decimal.Trap<Value>) -> Value {
         let raised = status.intersection(traps)
-        if !raised.isEmpty {
-            for flag in Decimal.Flag.allCases {
-                if raised.contains(flag) {
-                    throw Decimal.Trap(flag: flag, status: status, value: value)
-                }
-            }
+        for flag in Decimal.Flag.allCases where raised.contains(flag) {
+            throw Decimal.Trap(flag: flag, status: status, value: value)
         }
         return value
     }

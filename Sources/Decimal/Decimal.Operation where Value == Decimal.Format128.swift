@@ -73,10 +73,10 @@ extension Decimal.Operation where Value == Decimal.Format128 {
                     wideSum = wideA.adding(scaledB)
                 } else if wideA >= scaledB {
                     resultSign = signA
-                    wideSum = wideA.subtracting(scaledB)
+                    wideSum = wideA.distance(to: scaledB)
                 } else {
                     resultSign = signB
-                    wideSum = scaledB.subtracting(wideA)
+                    wideSum = scaledB.distance(to: wideA)
                 }
                 if wideSum.isZero {
                     let zeroSign: FloatingPointSign = context.rounding == .down ? .minus : .plus
@@ -86,7 +86,7 @@ extension Decimal.Operation where Value == Decimal.Format128 {
                 return Value.fitted(
                     sign: resultSign,
                     coefficient: Decimal.Coefficient.Wide(reduced),
-                    exponent: expA + Decimal.Exponent(rawValue: shift),
+                    exponent: expA + Decimal.Exponent(clamping: shift),
                     sticky: sticky,
                     context: context
                 )
@@ -110,10 +110,10 @@ extension Decimal.Operation where Value == Decimal.Format128 {
                     wideSum = scaledA.adding(wideB)
                 } else if scaledA >= wideB {
                     resultSign = signA
-                    wideSum = scaledA.subtracting(wideB)
+                    wideSum = scaledA.distance(to: wideB)
                 } else {
                     resultSign = signB
-                    wideSum = wideB.subtracting(scaledA)
+                    wideSum = wideB.distance(to: scaledA)
                 }
                 if wideSum.isZero {
                     let zeroSign: FloatingPointSign = context.rounding == .down ? .minus : .plus
@@ -123,7 +123,7 @@ extension Decimal.Operation where Value == Decimal.Format128 {
                 return Value.fitted(
                     sign: resultSign,
                     coefficient: Decimal.Coefficient.Wide(reduced),
-                    exponent: expB + Decimal.Exponent(rawValue: shift),
+                    exponent: expB + Decimal.Exponent(clamping: shift),
                     sticky: sticky,
                     context: context
                 )
@@ -310,15 +310,8 @@ extension Decimal.Operation where Value == Decimal.Format128 {
             return Decimal.Outcome(value: .infinity(sign: resultSign), status: .none)
         }
 
-        if b.test.zero {
-            if a.test.zero {
-                return Decimal.Outcome(value: .nan(), status: .invalid)
-            }
-            return Decimal.Outcome(value: .infinity(sign: resultSign), status: .divide)
-        }
-
         if a.test.zero {
-            return Decimal.Outcome(value: .zero(sign: resultSign), status: .none)
+            return b.test.zero ? Decimal.Outcome(value: .nan(), status: .invalid) : Decimal.Outcome(value: .zero(sign: resultSign), status: .none)
         }
 
         if b.test.infinite {
@@ -326,7 +319,7 @@ extension Decimal.Operation where Value == Decimal.Format128 {
         }
 
         let coeffA = a.coefficient
-        let coeffB = b.coefficient
+        let coeffB = b.canonicalCoefficient
         var expA = a.quantum
         let expB = b.quantum
 
@@ -344,10 +337,12 @@ extension Decimal.Operation where Value == Decimal.Format128 {
         if scaleUp > 0 {
             dividend = Decimal.Coefficient.Wide.multiplied(dividend, byPowerOf10: scaleUp)
 
-            expA -= Decimal.Exponent(rawValue: scaleUp)
+            expA -= Decimal.Exponent(clamping: scaleUp)
         }
 
-        let (quotient, remainder) = dividend.divided(by: coeffB)
+        guard let (quotient, remainder) = dividend.divided(by: coeffB) else {
+            return Decimal.Outcome(value: .infinity(sign: resultSign), status: .divide)
+        }
 
         let resultExp = expA - expB
 

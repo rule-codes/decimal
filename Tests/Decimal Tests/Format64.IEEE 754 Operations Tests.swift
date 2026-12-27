@@ -156,7 +156,7 @@ extension `Decimal.Format64 Tests` {
         }
 
         @Test func `a context rounds to its precision and direction`() throws {
-            let context = Decimal.Context(precision: Decimal.Precision(rawValue: 3), rounding: .down, exponent: Decimal.Format64.exponent)
+            let context = Decimal.Context(precision: try #require(Decimal.Precision(rawValue: 3)), rounding: .down, exponent: Decimal.Format64.exponent)
             #expect(Decimal.Format64(2).operation.divide(3, context: context) == Decimal.Outcome(value: try Self.read("0.666"), status: .inexact))
             #expect(Decimal.Format64(1_111).operation.multiply(1, context: context) == Decimal.Outcome(value: 1_110, status: .inexact))
             #expect(Decimal.Precision.format32 < .format64 && Decimal.Precision.format64 < .format128)

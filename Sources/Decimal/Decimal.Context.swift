@@ -35,3 +35,14 @@ extension Decimal.Context {
         exponent: Decimal.Format128.exponent
     )
 }
+
+extension Decimal.Context {
+
+    func held(to format: Self) -> Self {
+        var context = self
+        context.precision = Swift.min(precision, format.precision)
+        context.exponent.min = Swift.min(Swift.max(exponent.min, format.exponent.min), format.exponent.max)
+        context.exponent.max = Swift.max(Swift.min(exponent.max, format.exponent.max), context.exponent.min)
+        return context
+    }
+}

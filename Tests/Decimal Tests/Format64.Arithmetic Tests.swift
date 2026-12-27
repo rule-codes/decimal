@@ -140,17 +140,21 @@ extension `Decimal.Format64 Tests` {
 extension `Decimal.Format64 Tests`.Test {
     @Suite struct `Edge Case` {
 
-        @Test func `addition does not overflow coefficient scaling at large exponent difference`() {
+        @Test func `addition does not overflow coefficient scaling at large exponent difference`() throws {
 
-            let a = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(0),
-                coefficient: 9_007_199_254_740_991
+            let a = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(0),
+                    coefficient: 9_007_199_254_740_991
+                )
             )
-            let b = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(-38),
-                coefficient: 1
+            let b = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(-38),
+                    coefficient: 1
+                )
             )
             let result = a.operation.add(b)
             #expect(!result.value.test.nan)
@@ -158,23 +162,29 @@ extension `Decimal.Format64 Tests`.Test {
 
         @Test
         func
-            `fuse does not silently combine unaligned coefficients when exponent difference exceeds old cutoff`()
+            `fuse does not silently combine unaligned coefficients when exponent difference exceeds old cutoff`() throws
         {
 
-            let x = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(0),
-                coefficient: 1
+            let x = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(0),
+                    coefficient: 1
+                )
             )
-            let y = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(0),
-                coefficient: 1
+            let y = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(0),
+                    coefficient: 1
+                )
             )
-            let z = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(-100),
-                coefficient: 1
+            let z = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(-100),
+                    coefficient: 1
+                )
             )
             let result = x.operation.fuse(y, z)
             #expect(Int64(exactly: result.value) == 1)
@@ -182,29 +192,37 @@ extension `Decimal.Format64 Tests`.Test {
 
         @Test
         func
-            `fuse computes the exact sum within the guard-digit window instead of dropping a still-significant operand`()
+            `fuse computes the exact sum within the guard-digit window instead of dropping a still-significant operand`() throws
         {
 
-            let x = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(0),
-                coefficient: 5_000_000_000_000_000
+            let x = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(0),
+                    coefficient: 5_000_000_000_000_000
+                )
             )
-            let y = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(0),
-                coefficient: 7_000_000_000_000_001
+            let y = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(0),
+                    coefficient: 7_000_000_000_000_001
+                )
             )
-            let z = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(-10),
-                coefficient: 1_234_567
+            let z = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(-10),
+                    coefficient: 1_234_567
+                )
             )
             let result = x.operation.fuse(y, z)
-            let expected = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(16),
-                coefficient: 3_500_000_000_000_001
+            let expected = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(16),
+                    coefficient: 3_500_000_000_000_001
+                )
             )
             #expect(result.value != z)
             #expect(result.value == expected)
@@ -213,29 +231,37 @@ extension `Decimal.Format64 Tests`.Test {
 
         @Test
         func
-            `fuse still computes the exact sum when the product has fewer digits than the fixed guard window assumed`()
+            `fuse still computes the exact sum when the product has fewer digits than the fixed guard window assumed`() throws
         {
 
-            let x = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(0),
-                coefficient: 1
+            let x = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(0),
+                    coefficient: 1
+                )
             )
-            let y = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(0),
-                coefficient: 1
+            let y = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(0),
+                    coefficient: 1
+                )
             )
-            let z = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(-25),
-                coefficient: 5_000_000_000_000_000
+            let z = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(-25),
+                    coefficient: 5_000_000_000_000_000
+                )
             )
             let result = x.operation.fuse(y, z)
-            let expected = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(-15),
-                coefficient: 1_000_000_000_500_000
+            let expected = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(-15),
+                    coefficient: 1_000_000_000_500_000
+                )
             )
             #expect(result.value != x)
             #expect(result.value == expected)
@@ -244,34 +270,44 @@ extension `Decimal.Format64 Tests`.Test {
 
         @Test
         func
-            `fuse rounds a same-sign near tie in the product's own digits correctly when z is not negligible`()
+            `fuse rounds a same-sign near tie in the product's own digits correctly when z is not negligible`() throws
         {
 
-            let x = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(0),
-                coefficient: 8_190_249_936_086_788
+            let x = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(0),
+                    coefficient: 8_190_249_936_086_788
+                )
             )
-            let y = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(0),
-                coefficient: 917_372_637_240_375
+            let y = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(0),
+                    coefficient: 917_372_637_240_375
+                )
             )
-            let z = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(-3),
-                coefficient: 6_635_049_452_689_808
+            let z = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(-3),
+                    coefficient: 6_635_049_452_689_808
+                )
             )
             let result = x.operation.fuse(y, z)
-            let wrongPreFix = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(15),
-                coefficient: 7_513_511_183_525_749
+            let wrongPreFix = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(15),
+                    coefficient: 7_513_511_183_525_749
+                )
             )
-            let expected = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(15),
-                coefficient: 7_513_511_183_525_750
+            let expected = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(15),
+                    coefficient: 7_513_511_183_525_750
+                )
             )
             #expect(result.value != wrongPreFix)
             #expect(result.value == expected)
@@ -279,34 +315,44 @@ extension `Decimal.Format64 Tests`.Test {
 
         @Test
         func
-            `fuse rounds an exact tie in the product's own digits toward the correct side when z is opposite sign`()
+            `fuse rounds an exact tie in the product's own digits toward the correct side when z is opposite sign`() throws
         {
 
-            let x = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(0),
-                coefficient: 4_000_000_000_000_001
+            let x = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(0),
+                    coefficient: 4_000_000_000_000_001
+                )
             )
-            let y = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(0),
-                coefficient: 5
+            let y = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(0),
+                    coefficient: 5
+                )
             )
-            let z = Decimal.Format64.encode(
-                sign: .minus,
-                exponent: Decimal.Exponent(-2),
-                coefficient: 1
+            let z = try #require(
+                Decimal.Format64.encode(
+                    sign: .minus,
+                    exponent: Decimal.Exponent(-2),
+                    coefficient: 1
+                )
             )
             let result = x.operation.fuse(y, z)
-            let wrongPreFix = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(1),
-                coefficient: 2_000_000_000_000_001
+            let wrongPreFix = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(1),
+                    coefficient: 2_000_000_000_000_001
+                )
             )
-            let expected = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(1),
-                coefficient: 2_000_000_000_000_000
+            let expected = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(1),
+                    coefficient: 2_000_000_000_000_000
+                )
             )
             #expect(result.value != wrongPreFix)
             #expect(result.value == expected)
@@ -314,29 +360,37 @@ extension `Decimal.Format64 Tests`.Test {
 
         @Test
         func
-            `fuse does not drop a still-significant addend across an opposite-sign borrow when the product is a power of ten`()
+            `fuse does not drop a still-significant addend across an opposite-sign borrow when the product is a power of ten`() throws
         {
 
-            let x = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(17),
-                coefficient: 1
+            let x = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(17),
+                    coefficient: 1
+                )
             )
-            let y = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(0),
-                coefficient: 1
+            let y = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(0),
+                    coefficient: 1
+                )
             )
-            let z = Decimal.Format64.encode(
-                sign: .minus,
-                exponent: Decimal.Exponent(0),
-                coefficient: 6
+            let z = try #require(
+                Decimal.Format64.encode(
+                    sign: .minus,
+                    exponent: Decimal.Exponent(0),
+                    coefficient: 6
+                )
             )
             let result = x.operation.fuse(y, z)
-            let expected = Decimal.Format64.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(1),
-                coefficient: 9_999_999_999_999_999
+            let expected = try #require(
+                Decimal.Format64.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(1),
+                    coefficient: 9_999_999_999_999_999
+                )
             )
             #expect(result.value != x)
             #expect(result.value == expected)
@@ -368,11 +422,11 @@ extension `Decimal.Format64 Tests`.Test {
             #expect(result.status == [.overflow, .inexact])
         }
 
-        @Test func `a product below the least exponent rounds to a subnormal`() {
-            let tiny = Decimal.Format64.encode(sign: .plus, exponent: -398, coefficient: 15)
-            let tenth = Decimal.Format64.encode(sign: .plus, exponent: -1, coefficient: 1)
+        @Test func `a product below the least exponent rounds to a subnormal`() throws {
+            let tiny = try #require(Decimal.Format64.encode(sign: .plus, exponent: -398, coefficient: 15))
+            let tenth = try #require(Decimal.Format64.encode(sign: .plus, exponent: -1, coefficient: 1))
             let result = tiny.operation.multiply(tenth)
-            #expect(result.value == .encode(sign: .plus, exponent: -398, coefficient: 2))
+            #expect(result.value == Decimal.Format64.encode(sign: .plus, exponent: -398, coefficient: 2))
             #expect(result.status == [.underflow, .inexact])
         }
 
@@ -384,29 +438,29 @@ extension `Decimal.Format64 Tests`.Test {
             #expect(result.status == [.underflow, .inexact])
         }
 
-        @Test func `an exact subnormal product raises nothing`() {
-            let tiny = Decimal.Format64.encode(sign: .plus, exponent: -397, coefficient: 4)
-            let tenth = Decimal.Format64.encode(sign: .plus, exponent: -1, coefficient: 1)
+        @Test func `an exact subnormal product raises nothing`() throws {
+            let tiny = try #require(Decimal.Format64.encode(sign: .plus, exponent: -397, coefficient: 4))
+            let tenth = try #require(Decimal.Format64.encode(sign: .plus, exponent: -1, coefficient: 1))
             let result = tiny.operation.multiply(tenth)
-            #expect(result.value == .encode(sign: .plus, exponent: -398, coefficient: 4))
+            #expect(result.value == Decimal.Format64.encode(sign: .plus, exponent: -398, coefficient: 4))
             #expect(result.status == .none)
         }
 
-        @Test func `a fused result below the least exponent rounds instead of trapping`() {
+        @Test func `a fused result below the least exponent rounds instead of trapping`() throws {
             let tiny = Decimal.Format64.leastNonzeroMagnitude
-            let tenth = Decimal.Format64.encode(sign: .plus, exponent: -1, coefficient: 1)
+            let tenth = try #require(Decimal.Format64.encode(sign: .plus, exponent: -1, coefficient: 1))
             let result = tiny.operation.fuse(tenth, tiny)
             #expect(result.value == tiny)
             #expect(result.status == [.underflow, .inexact])
         }
 
-        @Test func `a fused sum with a far smaller opposite addend rounds toward zero`() {
+        @Test func `a fused sum with a far smaller opposite addend rounds toward zero`() throws {
             var context = Decimal.Context.format64
             context.rounding = .zero
             let one = Decimal.Format64(integerLiteral: 1)
-            let tiny = Decimal.Format64.encode(sign: .minus, exponent: -100, coefficient: 1)
+            let tiny = try #require(Decimal.Format64.encode(sign: .minus, exponent: -100, coefficient: 1))
             let result = one.operation.fuse(one, tiny, context: context)
-            #expect(result.value == .encode(sign: .plus, exponent: -16, coefficient: 9_999_999_999_999_999))
+            #expect(result.value == Decimal.Format64.encode(sign: .plus, exponent: -16, coefficient: 9_999_999_999_999_999))
             #expect(result.status == .inexact)
         }
     }

@@ -19,14 +19,16 @@ extension `Decimal.Format32 Tests`.`Decimal32 BID encoding preserves finite coef
 
 extension `Decimal.Format32 Tests`.`Decimal32 BID encoding preserves finite coefficients`.`Decimal32 BID round trips preserve coefficients across encoding forms` {
 
-    @Test func `Finite form two encodings preserve their coefficient and normal classification`() {
+    @Test func `Finite form two encodings preserve their coefficient and normal classification`() throws {
 
         let exponent = Decimal.Exponent(49)
         let coefficient = Decimal.Format32.coefficientMax()
-        let encoded = Decimal.Format32.encode(
-            sign: .plus,
-            exponent: exponent,
-            coefficient: coefficient
+        let encoded = try #require(
+            Decimal.Format32.encode(
+                sign: .plus,
+                exponent: exponent,
+                coefficient: coefficient
+            )
         )
 
         #expect(encoded.classification == .normal)
@@ -36,7 +38,7 @@ extension `Decimal.Format32 Tests`.`Decimal32 BID encoding preserves finite coef
         #expect(encoded.coefficient == coefficient)
     }
 
-    @Test func `Decimal coefficients round trip across BID encoding forms`() {
+    @Test func `Decimal coefficients round trip across BID encoding forms`() throws {
         let exponent = Decimal.Exponent(13)
         let coefficients: [UInt32] = [
             (1 << 23) - 1,
@@ -45,10 +47,12 @@ extension `Decimal.Format32 Tests`.`Decimal32 BID encoding preserves finite coef
         ]
 
         for coefficient in coefficients {
-            let encoded = Decimal.Format32.encode(
-                sign: .plus,
-                exponent: exponent,
-                coefficient: coefficient
+            let encoded = try #require(
+                Decimal.Format32.encode(
+                    sign: .plus,
+                    exponent: exponent,
+                    coefficient: coefficient
+                )
             )
             #expect(encoded.quantum == exponent)
             #expect(encoded.coefficient == coefficient)

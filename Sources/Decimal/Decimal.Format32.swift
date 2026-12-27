@@ -27,7 +27,7 @@ extension Decimal.Format32 {
 
     public static func zero(sign: FloatingPointSign = .plus) -> Self {
         let signBit: UInt32 = sign == .minus ? 0x8000_0000 : 0
-        return Self(bits: signBit | 0x3200_0000)
+        return Self(bits: signBit | 0x3280_0000)
     }
 
     public static func infinity(sign: FloatingPointSign = .plus) -> Self {
@@ -87,11 +87,11 @@ extension Decimal.Format32 {
             }
 
             let biasedExponent = Int((bits >> 21) & 0xFF)
-            return Decimal.Exponent(clamping: biasedExponent - Self.bias)
+            return Decimal.Exponent(clamping: biasedExponent &- Self.bias)
         }
 
         let biasedExponent = Int((bits >> 23) & 0xFF)
-        return Decimal.Exponent(clamping: biasedExponent - Self.bias)
+        return Decimal.Exponent(clamping: biasedExponent &- Self.bias)
     }
 
     @inlinable
@@ -124,9 +124,10 @@ extension Decimal.Format32 {
         sign: FloatingPointSign,
         exponent: Decimal.Exponent,
         coefficient: UInt32
-    ) -> Self {
-        precondition(coefficient <= coefficientMax())
-        precondition(exponent >= Self.exponent.min && exponent <= Self.exponent.max)
+    ) -> Self? {
+        guard coefficient <= coefficientMax(), exponent >= Self.exponent.min, exponent <= Self.exponent.max else {
+            return nil
+        }
         return packed(sign: sign, exponent: exponent, coefficient: coefficient)
     }
 
@@ -154,48 +155,25 @@ extension Decimal.Format32 {
 extension Decimal.Format32 {
 
     public init?(_ value: Int32) {
-        if value == 0 {
-            self = .zero()
-            return
-        }
-
-        let sign: FloatingPointSign = value < 0 ? .minus : .plus
-        var coefficient = value.magnitude
-        var exponent = 0
-
-        while coefficient > Self.coefficientMax() {
-            guard coefficient % 10 == 0 else { return nil }
-            coefficient /= 10
-            exponent += 1
-        }
-
-        self = Self.encode(
-            sign: sign,
-            exponent: Decimal.Exponent(clamping: exponent),
-            coefficient: coefficient
-        )
+        self.init(sign: value < 0 ? .minus : .plus, magnitude: value.magnitude)
     }
 
     public init?(_ value: UInt32) {
-        if value == 0 {
-            self = .zero()
-            return
-        }
+        self.init(sign: .plus, magnitude: value)
+    }
 
-        var coefficient = value
+    private init?(sign: FloatingPointSign, magnitude: UInt32) {
+        var coefficient = magnitude
         var exponent = 0
-
         while coefficient > Self.coefficientMax() {
-            guard coefficient % 10 == 0 else { return nil }
-            coefficient /= 10
+            let (quotient, remainder) = coefficient.tenth
+            guard remainder == 0 else {
+                return nil
+            }
+            coefficient = quotient
             exponent += 1
         }
-
-        self = Self.encode(
-            sign: .plus,
-            exponent: Decimal.Exponent(clamping: exponent),
-            coefficient: coefficient
-        )
+        self = .packed(sign: sign, exponent: Decimal.Exponent(clamping: exponent), coefficient: coefficient)
     }
 }
 
@@ -263,27 +241,29 @@ extension Decimal.Format32: FloatingPoint {
     public static var infinity: Self { .infinity() }
 
     public static var greatestFiniteMagnitude: Self {
-        .encode(sign: .plus, exponent: Self.exponent.max, coefficient: coefficientMax())
+        .packed(sign: .plus, exponent: Self.exponent.max, coefficient: coefficientMax())
     }
 
     public static var leastNormalMagnitude: Self {
-        .encode(sign: .plus, exponent: Decimal.Exponent.Format32.scientific.min, coefficient: 1)
+        .packed(sign: .plus, exponent: Decimal.Exponent.Format32.scientific.min, coefficient: 1)
     }
 
     public static var leastNonzeroMagnitude: Self {
-        .encode(sign: .plus, exponent: Self.exponent.min, coefficient: 1)
+        .packed(sign: .plus, exponent: Self.exponent.min, coefficient: 1)
     }
 
     public static var ulpOfOne: Self {
-        .encode(sign: .plus, exponent: Decimal.Exponent(clamping: 1 - Int(precision)), coefficient: 1)
+        .packed(sign: .plus, exponent: Decimal.Exponent(clamping: 1 &- Int(precision)), coefficient: 1)
     }
 
     public static var pi: Self {
-        .encode(sign: .plus, exponent: Decimal.Exponent(-6), coefficient: 3_141_592)
+        .packed(sign: .plus, exponent: Decimal.Exponent(-6), coefficient: 3_141_592)
     }
 
     public init<Source: BinaryInteger>(_ value: Source) {
-        self.init(rounding: value)
+        let sign: FloatingPointSign = value < 0 ? .minus : .plus
+        let (magnitude, exponent, sticky) = Decimal.Coefficient.narrowed(value.magnitude, to: UInt64.self)
+        self.init(rounding: magnitude, exponent: Decimal.Exponent(clamping: exponent), sign: sign, sticky: sticky)
     }
 
     public init(sign: FloatingPointSign, exponent: Int, significand: Self) {
@@ -318,7 +298,7 @@ extension Decimal.Format32: FloatingPoint {
         guard coefficient != 0 else {
             return .zero
         }
-        return .encode(
+        return .packed(
             sign: .plus,
             exponent: Decimal.Exponent(clamping: 1 - Decimal.Coefficient.digitCount(UInt64(coefficient))),
             coefficient: coefficient
@@ -332,8 +312,8 @@ extension Decimal.Format32: FloatingPoint {
         guard canonicalCoefficient != 0 else {
             return .leastNonzeroMagnitude
         }
-        let quantum = max(exponent - (Int(Self.precision) - 1), Int(Self.exponent.min))
-        return .encode(sign: .plus, exponent: Decimal.Exponent(clamping: quantum), coefficient: 1)
+        let quantum = max(exponent &- (Int(Self.precision) &- 1), Int(Self.exponent.min))
+        return .packed(sign: .plus, exponent: Decimal.Exponent(clamping: quantum), coefficient: 1)
     }
 
     public var nextUp: Self {
@@ -349,22 +329,22 @@ extension Decimal.Format32: FloatingPoint {
         var (coefficient, exponent) = widened
         let smallest = (Self.coefficientMax() + 1) / 10
         if sign == .plus {
-            coefficient += 1
+            coefficient &+= 1
             if coefficient > Self.coefficientMax() {
                 coefficient = smallest
-                exponent += 1
+                exponent &+= 1
                 guard exponent <= Int(Self.exponent.max) else {
                     return .infinity
                 }
             }
         } else {
-            coefficient -= 1
+            coefficient &-= 1
             if coefficient < smallest, exponent > Int(Self.exponent.min) {
                 coefficient = coefficient * 10 + 9
                 exponent -= 1
             }
         }
-        return .encode(sign: sign, exponent: Decimal.Exponent(clamping: exponent), coefficient: coefficient)
+        return .packed(sign: sign, exponent: Decimal.Exponent(clamping: exponent), coefficient: coefficient)
     }
 
     public var isNormal: Bool { test.normal }
@@ -398,7 +378,7 @@ extension Decimal.Format32: FloatingPoint {
             sign: sign,
             rounding: Rounding::Rounding(rule)
         )
-        self = .encode(sign: sign, exponent: Decimal.Exponent(0), coefficient: coefficient)
+        self = .packed(sign: sign, exponent: Decimal.Exponent(0), coefficient: coefficient)
     }
 
     public mutating func formRemainder(dividingBy other: Self) {
@@ -437,9 +417,9 @@ extension Decimal.Format32: FloatingPoint {
             exponent -= 2
         }
         let root = Decimal.Coefficient.Wide(radicand).squareRoot()
-        let exact = root * root == radicand
+        let exact = root &* root == radicand
         var rounded = Decimal.Coefficient.round(
-            coefficient: UInt64(root),
+            coefficient: UInt64(truncatingIfNeeded: root),
             exponent: Decimal.Exponent(clamping: exponent / 2),
             sign: .plus,
             rounding: .even,
@@ -452,7 +432,7 @@ extension Decimal.Format32: FloatingPoint {
                 rounded.exponent += 1
             }
         }
-        self = .encode(sign: .plus, exponent: rounded.exponent, coefficient: UInt32(truncatingIfNeeded: rounded.coefficient))
+        self = .packed(sign: .plus, exponent: rounded.exponent, coefficient: UInt32(truncatingIfNeeded: rounded.coefficient))
     }
 
     public mutating func addProduct(_ lhs: Self, _ rhs: Self) {
@@ -486,33 +466,6 @@ extension Decimal.Format32: FloatingPoint {
 }
 
 extension Decimal.Format32 {
-    init<Source: BinaryInteger>(rounding value: Source) {
-        let sign: FloatingPointSign = value < 0 ? .minus : .plus
-        var magnitude = value.magnitude
-        var exponent = 0
-        var sticky = false
-        if let limit = Source.Magnitude(exactly: UInt64.max) {
-            while magnitude > limit {
-                if magnitude % 10 != 0 { sticky = true }
-                magnitude /= 10
-                exponent += 1
-            }
-        }
-        let rounded = Decimal.Coefficient.round(
-            coefficient: UInt64(truncatingIfNeeded: magnitude),
-            exponent: Decimal.Exponent(clamping: exponent),
-            sign: sign,
-            rounding: Decimal.Context.format32.rounding,
-            precision: Self.precision,
-            sticky: sticky
-        )
-        guard rounded.exponent <= Self.exponent.max else {
-            self = .infinity(sign: sign)
-            return
-        }
-        self = .encode(sign: sign, exponent: rounded.exponent, coefficient: UInt32(truncatingIfNeeded: rounded.coefficient))
-    }
-
     var canonicalCoefficient: UInt32 {
         let coefficient = self.coefficient
         return coefficient <= Self.coefficientMax() ? coefficient : 0
@@ -528,6 +481,22 @@ extension Decimal.Format32 {
         return (coefficient, exponent)
     }
 
+    init(rounding magnitude: UInt64, exponent: Decimal.Exponent, sign: FloatingPointSign, sticky: Bool) {
+        let rounded = Decimal.Coefficient.round(
+            coefficient: magnitude,
+            exponent: exponent,
+            sign: sign,
+            rounding: .even,
+            precision: Self.precision,
+            sticky: sticky
+        )
+        guard rounded.exponent <= Self.exponent.max else {
+            self = .infinity(sign: sign)
+            return
+        }
+        self = .packed(sign: sign, exponent: rounded.exponent, coefficient: UInt32(truncatingIfNeeded: rounded.coefficient))
+    }
+
     func scaled(byPowerOfTen power: Int) -> Self {
         guard test.finite, canonicalCoefficient != 0 else {
             return self
@@ -539,11 +508,8 @@ extension Decimal.Format32 {
             guard Decimal.Coefficient.digitCount(UInt64(coefficient)) + shift <= Int(Self.precision) else {
                 return .infinity(sign: sign)
             }
-            var padded = coefficient
-            for _ in 0..<shift {
-                padded *= 10
-            }
-            return .encode(sign: sign, exponent: Self.exponent.max, coefficient: padded)
+            let padded = Decimal.Coefficient.multiplied(coefficient, byPowerOf10: shift)
+            return .packed(sign: sign, exponent: Self.exponent.max, coefficient: padded)
         }
         if target < Int(Self.exponent.min) {
             let dropped = Decimal.Coefficient.dropping(
@@ -552,48 +518,40 @@ extension Decimal.Format32 {
                 sign: sign,
                 rounding: Decimal.Context.format32.rounding
             )
-            return .encode(sign: sign, exponent: Self.exponent.min, coefficient: dropped)
+            return .packed(sign: sign, exponent: Self.exponent.min, coefficient: dropped)
         }
-        return .encode(sign: sign, exponent: Decimal.Exponent(clamping: target), coefficient: coefficient)
+        return .packed(sign: sign, exponent: Decimal.Exponent(clamping: target), coefficient: coefficient)
     }
 
     func remainder(dividingBy divisor: Self, truncating: Bool) -> Self {
-        guard !test.nan, !divisor.test.nan, !test.infinite, divisor.canonicalCoefficient != 0 else {
+        guard !test.nan, !divisor.test.nan, !test.infinite else {
             return .nan
         }
-        guard !divisor.test.infinite, canonicalCoefficient != 0 else {
+        guard !divisor.test.infinite else {
             return self
         }
-        let dividendExponent = Int(self.quantum)
-        let divisorExponent = Int(divisor.quantum)
-        let unit: Int
-        let modulus: UInt128
-        let doubled: UInt128
-        if divisorExponent <= dividendExponent {
-            unit = divisorExponent
-            modulus = UInt128(divisor.canonicalCoefficient)
-            doubled = modulus * 2
-            var residue = UInt128(canonicalCoefficient) % doubled
-            for _ in 0..<(dividendExponent - divisorExponent) {
-                residue = residue * 10 % doubled
-            }
-            return Self.remainder(residue, modulus: modulus, unit: unit, sign: sign, truncating: truncating)
+        let gap = Int(divisor.quantum) - Int(self.quantum)
+        let modulus = Decimal.Coefficient.multiplied(
+            UInt128(divisor.canonicalCoefficient),
+            byPowerOf10: Swift.min(gap, 8)
+        )
+        let doubled = modulus &* 2
+        guard doubled != 0 else {
+            return .nan
         }
-        unit = dividendExponent
-        let gap = divisorExponent - dividendExponent
-        guard gap < 8 else {
+        guard canonicalCoefficient != 0 else {
             return self
         }
-        var scaled = UInt128(divisor.canonicalCoefficient)
-        for _ in 0..<gap {
-            scaled *= 10
+        var residue = UInt128(canonicalCoefficient) % doubled
+        var left = gap
+        while left < 0 {
+            residue = residue &* 10 % doubled
+            left += 1
         }
-        modulus = scaled
-        doubled = modulus * 2
         return Self.remainder(
-            UInt128(canonicalCoefficient) % doubled,
+            residue,
             modulus: modulus,
-            unit: unit,
+            unit: Swift.min(self.quantum, divisor.quantum),
             sign: sign,
             truncating: truncating
         )
@@ -602,21 +560,22 @@ extension Decimal.Format32 {
     static func remainder(
         _ residue: UInt128,
         modulus: UInt128,
-        unit: Int,
+        unit: Decimal.Exponent,
         sign: FloatingPointSign,
         truncating: Bool
     ) -> Self {
         let quotientIsOdd = residue >= modulus
-        var magnitude = quotientIsOdd ? residue - modulus : residue
+        var magnitude = quotientIsOdd ? residue &- modulus : residue
         var resultSign = sign
-        if !truncating, magnitude * 2 > modulus || (magnitude * 2 == modulus && quotientIsOdd) {
-            magnitude = modulus - magnitude
+        let twice = magnitude &* 2
+        if !truncating, twice > modulus || (twice == modulus && quotientIsOdd) {
+            magnitude = modulus &- magnitude
             resultSign = sign == .plus ? .minus : .plus
         }
         guard magnitude != 0 else {
-            return .encode(sign: sign, exponent: Decimal.Exponent(clamping: unit), coefficient: 0)
+            return .packed(sign: sign, exponent: unit, coefficient: 0)
         }
-        return .encode(sign: resultSign, exponent: Decimal.Exponent(clamping: unit), coefficient: UInt32(magnitude))
+        return .packed(sign: resultSign, exponent: unit, coefficient: UInt32(truncatingIfNeeded: magnitude))
     }
 }
 
@@ -642,7 +601,7 @@ extension Decimal.Format32 {
 
         case .finite(let coefficient, let exponent):
             return Decimal.Outcome(
-                value: .encode(sign: sign, exponent: exponent, coefficient: UInt32(coefficient)),
+                value: .packed(sign: sign, exponent: exponent, coefficient: UInt32(truncatingIfNeeded: coefficient)),
                 status: status
             )
         }
@@ -651,7 +610,15 @@ extension Decimal.Format32 {
 
 extension Decimal.Format32: ExpressibleByIntegerLiteral {
     public init(integerLiteral value: Int32) {
-        self.init(rounding: value)
+        let sign: FloatingPointSign = value < 0 ? .minus : .plus
+        let rounded = Decimal.Coefficient.round(
+            coefficient: value.magnitude,
+            exponent: Decimal.Exponent(0),
+            sign: sign,
+            rounding: .even,
+            precision: Self.precision
+        )
+        self = .packed(sign: sign, exponent: rounded.exponent, coefficient: rounded.coefficient)
     }
 }
 

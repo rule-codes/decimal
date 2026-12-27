@@ -30,6 +30,51 @@ extension Decimal.Coefficient {
 
 extension Decimal.Coefficient {
 
+    static func multiplied<Coefficient: Magnitude>(_ coefficient: Coefficient, byPowerOf10 count: Int) -> Coefficient {
+        var result = coefficient
+        var left = count
+        while left > 0 {
+            result = result &* 10
+            left -= 1
+        }
+        return result
+    }
+
+    static func multiplied<Coefficient: Magnitude>(exactly coefficient: Coefficient, byPowerOf10 count: Int) -> Coefficient? {
+        var result = coefficient
+        var left = count
+        while left > 0 {
+            let (product, overflow) = result.multipliedReportingOverflow(by: 10)
+            guard !overflow else {
+                return nil
+            }
+            result = product
+            left -= 1
+        }
+        return result
+    }
+
+    static func narrowed<Source: BinaryInteger, Coefficient: Magnitude>(
+        _ magnitude: Source,
+        to _: Coefficient.Type
+    ) -> (coefficient: Coefficient, exponent: Int, sticky: Bool) {
+        var value = magnitude
+        var exponent = 0
+        var sticky = false
+        if let limit = Source(exactly: Coefficient.max) {
+            while value > limit {
+                let (quotient, remainder) = value.quotientAndRemainder(dividingBy: 10)
+                if remainder != 0 { sticky = true }
+                value = quotient
+                exponent += 1
+            }
+        }
+        return (Coefficient(truncatingIfNeeded: value), exponent, sticky)
+    }
+}
+
+extension Decimal.Coefficient {
+
     static func fraction(leading: some BinaryInteger, rest: Bool) -> Order.Comparison? {
         if leading > 5 || (leading == 5 && rest) {
             .greater

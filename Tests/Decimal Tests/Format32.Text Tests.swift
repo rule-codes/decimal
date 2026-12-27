@@ -12,13 +12,15 @@ extension `Decimal.Format32 Tests`.Test {
 
         @Test
         func
-            `render appending does not overflow scratch buffer for large positive exponent plain notation`()
+            `render appending does not overflow scratch buffer for large positive exponent plain notation`() throws
         {
 
-            let value = Decimal.Format32.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(90),
-                coefficient: 1
+            let value = try #require(
+                Decimal.Format32.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(90),
+                    coefficient: 1
+                )
             )
             var buffer: [UInt8] = []
             value.text.render(appending: &buffer, notation: .plain)
@@ -29,12 +31,14 @@ extension `Decimal.Format32 Tests`.Test {
 
         @Test
         func
-            `render appending does not overflow scratch buffer for min negative exponent plain notation`()
+            `render appending does not overflow scratch buffer for min negative exponent plain notation`() throws
         {
-            let value = Decimal.Format32.encode(
-                sign: .minus,
-                exponent: Decimal.Exponent.Format32.min,
-                coefficient: 1
+            let value = try #require(
+                Decimal.Format32.encode(
+                    sign: .minus,
+                    exponent: Decimal.Exponent.Format32.min,
+                    coefficient: 1
+                )
             )
             var buffer: [UInt8] = []
             value.text.render(appending: &buffer, notation: .plain)
@@ -64,15 +68,17 @@ extension `Decimal.Format32 Tests`.Test {
         @Test func `parse rounds over precision coefficient instead of corrupting encoding`() throws {
 
             let value = try Decimal.Format32.text([UInt8]("12345677".utf8))
-            let expected = Decimal.Format32.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(1),
-                coefficient: 1_234_568
+            let expected = try #require(
+                Decimal.Format32.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(1),
+                    coefficient: 1_234_568
+                )
             )
             #expect(value == expected)
         }
 
-        @Test func `render engineering floors a negative exponent to a multiple of three`() {
+        @Test func `render engineering floors a negative exponent to a multiple of three`() throws {
             let cases: [(Int, Decimal.Exponent, String)] = [
                 (5, Decimal.Exponent(-1), "500E-3"),
                 (5, Decimal.Exponent(-2), "50E-3"),
@@ -83,10 +89,12 @@ extension `Decimal.Format32 Tests`.Test {
                 (5, Decimal.Exponent(4), "50E+3"),
             ]
             for (coefficient, exponent, expected) in cases {
-                let value = Decimal.Format32.encode(
-                    sign: .plus,
-                    exponent: exponent,
-                    coefficient: .init(coefficient)
+                let value = try #require(
+                    Decimal.Format32.encode(
+                        sign: .plus,
+                        exponent: exponent,
+                        coefficient: .init(coefficient)
+                    )
                 )
                 var buffer: [UInt8] = []
                 value.text.render(appending: &buffer, notation: .engineering)
@@ -94,8 +102,8 @@ extension `Decimal.Format32 Tests`.Test {
             }
         }
 
-        @Test func `render engineering keeps the sign for a small negative value`() {
-            let value = Decimal.Format32.encode(sign: .minus, exponent: Decimal.Exponent(-2), coefficient: 5)
+        @Test func `render engineering keeps the sign for a small negative value`() throws {
+            let value = try #require(Decimal.Format32.encode(sign: .minus, exponent: Decimal.Exponent(-2), coefficient: 5))
             var buffer: [UInt8] = []
             value.text.render(appending: &buffer, notation: .engineering)
             #expect(String(decoding: buffer, as: UTF8.self) == "-50E-3")
@@ -103,10 +111,12 @@ extension `Decimal.Format32 Tests`.Test {
 
         @Test func `parse rounds using digits past the kept coefficient digits`() throws {
             let value = try Decimal.Format32.text([UInt8]("1234564501".utf8))
-            let expected = Decimal.Format32.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(3),
-                coefficient: 1_234_565
+            let expected = try #require(
+                Decimal.Format32.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(3),
+                    coefficient: 1_234_565
+                )
             )
             #expect(value == expected)
         }
@@ -115,10 +125,12 @@ extension `Decimal.Format32 Tests`.Test {
             var context = Decimal.Context.format32
             context.rounding = .up
             let value = try Decimal.Format32.text([UInt8]("1.0000000001".utf8), context: context)
-            let expected = Decimal.Format32.encode(
-                sign: .plus,
-                exponent: Decimal.Exponent(-6),
-                coefficient: 1_000_001
+            let expected = try #require(
+                Decimal.Format32.encode(
+                    sign: .plus,
+                    exponent: Decimal.Exponent(-6),
+                    coefficient: 1_000_001
+                )
             )
             #expect(value == expected)
         }

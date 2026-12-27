@@ -16,8 +16,8 @@ import Testing
         #expect(throws: Decimal.Error.high) { try Decimal.Format32.text([UInt8]("1E120".utf8), context: .format128) }
         #expect(throws: Decimal.Error.low) { try Decimal.Format64.text([UInt8]("1E-420".utf8), context: .format128) }
 
-        let third32 = Decimal.Format32.encode(sign: .plus, exponent: -7, coefficient: 3_333_333)
-        let third64 = Decimal.Format64.encode(sign: .plus, exponent: -16, coefficient: 3_333_333_333_333_333)
+        let third32 = try #require(Decimal.Format32.encode(sign: .plus, exponent: -7, coefficient: 3_333_333))
+        let third64 = try #require(Decimal.Format64.encode(sign: .plus, exponent: -16, coefficient: 3_333_333_333_333_333))
         #expect(third32.operation.multiply(third32, context: .format128) == third32.operation.multiply(third32))
         #expect(third64.operation.multiply(third64, context: .format128) == third64.operation.multiply(third64))
     }

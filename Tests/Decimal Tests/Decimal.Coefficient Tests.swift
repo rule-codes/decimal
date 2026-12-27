@@ -133,4 +133,19 @@ import Testing
         #expect(least - 1 == least && greatest + 1 == greatest)
         #expect(least + greatest == -1)
     }
+
+    @Test func `an exact multiple is given up to the largest value of the type`() {
+        #expect(Decimal.Coefficient.multiplied(exactly: 184_467_440_737_095_516 as UInt64, byPowerOf10: 2) == 18_446_744_073_709_551_600)
+        #expect(Decimal.Coefficient.multiplied(exactly: 184_467_440_737_095_517 as UInt64, byPowerOf10: 2) == nil)
+        #expect(Decimal.Coefficient.multiplied(exactly: 7 as UInt64, byPowerOf10: 0) == 7 && Decimal.Coefficient.multiplied(exactly: 7 as UInt64, byPowerOf10: -1) == 7)
+        #expect(Decimal.Coefficient.multiplied(9_999_999_999_999_999 as UInt128, byPowerOf10: 18) == 9_999_999_999_999_999_000_000_000_000_000_000)
+        #expect(Decimal.Coefficient.multiplied(7 as UInt64, byPowerOf10: -1) == 7)
+    }
+
+    @Test func `an integer narrows to its leading digits and says whether a digit was lost`() {
+        #expect(Decimal.Coefficient.narrowed(UInt64.max, to: UInt64.self) == (UInt64.max, 0, false))
+        #expect(Decimal.Coefficient.narrowed(UInt128(UInt64.max) + 1, to: UInt64.self) == (1_844_674_407_370_955_161, 1, true))
+        #expect(Decimal.Coefficient.narrowed(UInt128(UInt64.max) * 10, to: UInt64.self) == (UInt64.max, 1, false))
+        #expect(Decimal.Coefficient.narrowed(200 as UInt8, to: UInt64.self) == (200, 0, false))
+    }
 }

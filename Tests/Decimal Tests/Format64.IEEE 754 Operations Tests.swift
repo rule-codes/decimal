@@ -204,5 +204,240 @@ extension `Decimal.Format64 Tests` {
                 #expect(throws: Decimal.Error.self, "\(text)") { try Self.read(text) }
             }
         }
+
+        @Test func `encode gives nothing for a value outside the format`() {
+            #expect(Decimal.Format64.encode(sign: .plus, exponent: 369, coefficient: 9_999_999_999_999_999) == .greatestFiniteMagnitude)
+            #expect(Decimal.Format64.encode(sign: .minus, exponent: -398, coefficient: 1) == -.leastNonzeroMagnitude)
+            #expect(Decimal.Format64.encode(sign: .plus, exponent: 0, coefficient: 10_000_000_000_000_000) == nil)
+            #expect(Decimal.Format64.encode(sign: .plus, exponent: 370, coefficient: 1) == nil)
+            #expect(Decimal.Format64.encode(sign: .plus, exponent: -399, coefficient: 1) == nil)
+        }
+
+        @Test func `a context wider than the format divides to the digits of the format`() {
+            let one: Decimal.Format64 = 1
+            #expect(one.operation.divide(3, context: .format128) == one.operation.divide(3))
+            #expect(Decimal.Format64.greatestFiniteMagnitude.operation.divide(7, context: .format128) == Decimal.Format64.greatestFiniteMagnitude.operation.divide(7))
+        }
+
+        @Test func `the remainder of a division by infinity is the dividend`() {
+            for value in [5, -5, 0] as [Decimal.Format64] {
+                for infinity in [Decimal.Format64.infinity, -.infinity] {
+                    #expect(value.remainder(dividingBy: infinity).bits == value.bits)
+                    #expect(value.truncatingRemainder(dividingBy: infinity).bits == value.bits)
+                }
+            }
+        }
+
+        @Test func `a remainder without a value is NaN`() {
+            #expect(Decimal.Format64.nan.remainder(dividingBy: 2).isNaN && Decimal.Format64(2).remainder(dividingBy: .nan).isNaN)
+            #expect(Decimal.Format64.infinity.remainder(dividingBy: 2).isNaN && Decimal.Format64(2).remainder(dividingBy: 0).isNaN)
+            #expect(Decimal.Format64(0).remainder(dividingBy: 0).isNaN)
+        }
+
+        @Test func `a remainder is exact at the ends of the format`() throws {
+            #expect(try Self.read("-7").remainder(dividingBy: 2) == 1)
+            #expect(try Self.read("3").remainder(dividingBy: 2) == -1 && Self.read("1").remainder(dividingBy: 2) == 1)
+            #expect(try Self.read("7").remainder(dividingBy: Self.read("1e1")) == -3)
+            #expect(try Self.read("1").truncatingRemainder(dividingBy: Self.read("1e1")).bits == Self.read("1").bits)
+            #expect(try Self.read("0e2").remainder(dividingBy: Self.read("7.00")).bits == Self.read("0e2").bits)
+            #expect(Decimal.Format64.greatestFiniteMagnitude.truncatingRemainder(dividingBy: 7) == 4)
+            #expect(try Self.read("1").remainder(dividingBy: .greatestFiniteMagnitude) == 1)
+            #expect(try Self.read("1e1").remainder(dividingBy: 3).quantum == 0 && Self.read("4.0").remainder(dividingBy: 3).quantum == -1)
+        }
+
+        @Test func `a power of ten beyond an end of the format is taken up by the coefficient`() {
+            let one: Decimal.Format64 = 1
+            func scaled(_ exponent: Int, _ significand: Decimal.Format64 = 1) -> Decimal.Format64 {
+                Decimal.Format64(sign: .plus, exponent: exponent, significand: significand)
+            }
+            #expect(scaled(369).coefficient == 1 && scaled(369).quantum == 369)
+            #expect(scaled(369 + 2).coefficient == 100 && scaled(369 + 2).quantum == 369)
+            #expect(scaled(369 + 15).isFinite && scaled(369 + 15 + 1) == .infinity)
+            #expect(Decimal.Format64(sign: .minus, exponent: .max, significand: 1) == -.infinity)
+            #expect(scaled(-398) == .leastNonzeroMagnitude && scaled(-398).coefficient == 1)
+            #expect(scaled(-398 - 1, 26) == scaled(-398, 3) && scaled(-398 - 1, 25) == scaled(-398, 2))
+            #expect(scaled(.min) == 0 && scaled(.min).quantum == -398)
+            #expect(scaled(3, 0) == 0 && scaled(3, .infinity) == .infinity && scaled(3, .nan).isNaN)
+            #expect(scaled(0) == one)
+        }
+
+        @Test func `the parts of a value without digits follow the standard library`() {
+            let infinity = Decimal.Format64.infinity
+            #expect(infinity.exponent == .max && Decimal.Format64.nan.exponent == .max && Decimal.Format64(0).exponent == .min)
+            #expect(Decimal.Format64.nan.significand.isNaN && (-infinity).significand == infinity)
+            #expect(Decimal.Format64(0).significand == 0 && Decimal.Format64(-20).significand == 2)
+            #expect(infinity.ulp.isNaN && Decimal.Format64.nan.ulp.isNaN)
+            #expect(Decimal.Format64(0).ulp == .leastNonzeroMagnitude && Decimal.Format64.leastNonzeroMagnitude.ulp == .leastNonzeroMagnitude)
+        }
+
+        @Test func `the next value passes each end of the format`() throws {
+            #expect(Decimal.Format64.nan.nextUp.isNaN && Decimal.Format64.infinity.nextUp == .infinity)
+            #expect((-Decimal.Format64.infinity).nextUp == -.greatestFiniteMagnitude)
+            #expect(Decimal.Format64.infinity.nextDown == .greatestFiniteMagnitude)
+            #expect(try Self.read("9.999999999999999E383").nextUp == Self.read("1.000000000000000E384"))
+            #expect((-Decimal.Format64.leastNonzeroMagnitude).nextUp.isZero && (-Decimal.Format64.leastNonzeroMagnitude).nextUp.sign == .minus)
+            #expect(try Self.read("-1.000000000000000e-383").nextUp == Self.read("-999999999999999e-398"))
+            #expect(try Self.read("-2").nextUp == Self.read("-1.999999999999999"))
+        }
+
+        @Test func `rounding to an integer leaves a value without a fraction alone`() throws {
+            #expect(Decimal.Format64.nan.rounded().isNaN && (-Decimal.Format64.infinity).rounded() == -.infinity)
+            #expect(try Self.read("12e3").rounded().quantum == 3 && Self.read("12").rounded().quantum == 0)
+            #expect(try Self.read("0.04").rounded().quantum == 0)
+        }
+
+        @Test func `an exact square root keeps half the exponent`() throws {
+            #expect(Decimal.Format64.nan.squareRoot().isNaN && Decimal.Format64.infinity.squareRoot() == .infinity)
+            #expect(Decimal.Format64.zero(sign: .minus).squareRoot().bits == Decimal.Format64.zero(sign: .minus).bits)
+            for (square, root) in [("144", "12"), ("100", "10"), ("1.00", "1.0"), ("4e6", "2e3"), ("9.0", "3.0"), ("40e1", "20")] {
+                #expect(try Self.read(square).squareRoot().bits == Self.read(root).bits, "\(square)")
+            }
+            #expect(try Self.read("10").squareRoot() == Self.read("3.162277660168379"))
+        }
+
+        @Test func `different numbers hash differently, also from zero and infinity`() {
+            let values: [Decimal.Format64] = [1, 2, 3, -1, 0, .infinity, -.infinity, .nan]
+            #expect(Set(values.map(\.hashValue)).count == values.count)
+        }
+
+        @Test func `an integer keeps each digit that is lost in the rounding`() throws {
+            #expect(Decimal.Format64(UInt128(9_999_999_999_999_999 - 1) * 1_000_000_000_000_000_000_000 + 500_000_000_000_000_000_000).coefficient == 9_999_999_999_999_999 - 1)
+            #expect(Decimal.Format64(UInt128(9_999_999_999_999_999 - 1) * 1_000_000_000_000_000_000_000 + 500_000_000_000_000_000_001).coefficient == 9_999_999_999_999_999)
+            #expect(Decimal.Format64(0 as Int).bits == Decimal.Format64.zero().bits && Decimal.Format64(-0 as Int64)?.bits == Decimal.Format64.zero().bits)
+            #expect(Decimal.Format64(-12 as Int64).flatMap { Int64(exactly: $0) } == -12 && Decimal.Format64(0 as UInt64)?.bits == Decimal.Format64.zero().bits)
+        }
+
+        @Test func `normalizing drops trailing zeros up to the greatest exponent`() {
+            #expect(Decimal.Format64.normalize(coefficient: 0, exponent: 5) == (0, 5))
+            #expect(Decimal.Format64.normalize(coefficient: 1_200, exponent: 5) == (12, 7))
+            #expect(Decimal.Format64.normalize(coefficient: 1_200, exponent: 368) == (120, 369))
+        }
+
+        @Test func `a quiet NaN passes through each operation and raises nothing`() {
+            let first = Decimal.Format64.nan(payload: Decimal.Payload(7))
+            let second = Decimal.Format64.nan(payload: Decimal.Payload(8))
+            let one: Decimal.Format64 = 1
+            for outcome in [
+                first.operation.add(second), first.operation.multiply(second), first.operation.divide(second), first.operation.fuse(second, one),
+                one.operation.add(first), one.operation.multiply(first), one.operation.divide(first), one.operation.fuse(first, second), one.operation.fuse(one, first),
+            ] {
+                #expect(outcome.value.bits == first.bits && outcome.status == .none)
+            }
+        }
+
+        @Test func `an infinite operand decides the result without a flag`() {
+            let infinity = Decimal.Format64.infinity
+            let two: Decimal.Format64 = 2
+            let outcomes: [(Decimal.Outcome<Decimal.Format64>, Decimal.Format64)] = [
+                (infinity.operation.add(infinity), infinity), (infinity.operation.add(-two), infinity), (two.operation.add(-infinity), -infinity),
+                (infinity.operation.divide(-two), -infinity), (infinity.operation.divide(0), infinity),
+                (infinity.operation.fuse(two, infinity), infinity), (two.operation.fuse(infinity, 1), infinity),
+            ]
+            for (outcome, expected) in outcomes {
+                #expect(outcome.value == expected && outcome.status == .none)
+            }
+            for dividend in [two, 0] {
+                let outcome = dividend.operation.divide(-infinity)
+                #expect(outcome.value.isZero && outcome.value.sign == .minus && outcome.status == .none)
+            }
+        }
+
+        @Test func `a zero operand leaves the other value as it is`() throws {
+            let zero = Decimal.Format64.zero()
+            let value = try Self.read("2.50")
+            #expect(value.operation.add(zero).value.bits == value.bits && zero.operation.add(value).value.bits == value.bits)
+            #expect(zero.operation.fuse(3, value).value.bits == value.bits && Decimal.Format64(3).operation.fuse(zero, value).value.bits == value.bits)
+            #expect(try Decimal.Format64(3).operation.fuse(-2, zero).value == -6 && Decimal.Format64(3).operation.fuse(2, value).value == Self.read("8.5"))
+            #expect(try Self.read("3").operation.fuse(2, Self.read("0.00")).value.quantum == 0)
+            #expect(zero.operation.divide(-3).value.sign == .minus && zero.operation.divide(-3) == Decimal.Outcome(value: zero, status: .none))
+            #expect(zero.operation.multiply(-3).value.isZero && Decimal.Format64(3).operation.multiply(zero).value.isZero)
+        }
+
+        @Test func `opposite values cancel to a zero with the sign of the rounding`() throws {
+            var down = Decimal.Context.format64
+            down.rounding = .down
+            let three: Decimal.Format64 = 3
+            let zero = Decimal.Format64.zero()
+            for (context, sign) in [(Decimal.Context.format64, FloatingPointSign.plus), (down, .minus)] {
+                for outcome in [
+                    try three.operation.add(Self.read("-3.0"), context: context), three.operation.fuse(2, -6, context: context),
+                    zero.operation.add(-zero, context: context), zero.operation.fuse(1, -zero, context: context),
+                ] {
+                    #expect(outcome.value.isZero && outcome.value.sign == sign && outcome.status == .none)
+                }
+            }
+            #expect((-zero).operation.add(-zero, context: down).value.sign == .minus && zero.operation.add(zero).value.sign == .plus)
+        }
+
+        @Test func `values with other exponents and signs add up in either order`() throws {
+            let large = try Self.read("2e3")
+            let small: Decimal.Format64 = -5
+            let most: Decimal.Format64 = -7_000
+            #expect(large + small == 1_995 && small + large == 1_995)
+            #expect(large + most == -5_000 && most + large == -5_000)
+            #expect(large.negated + small == -2_005 && small + large.negated == -2_005)
+            let greatest = Decimal.Format64.greatestFiniteMagnitude.significand
+            let third = greatest / 3
+            #expect(third + third + third == greatest && greatest - third == third + third)
+        }
+
+        @Test func `numbers compare by value whatever their exponents`() throws {
+            let texts = ["-2e30", "-3.5", "-3", "-0.02", "0", "0.02", "0.3", "2.99", "3", "3.01", "9999999999999999", "1e16", "1.1e16", "2e30"]
+            let values = try texts.map { try Self.read($0) }
+            for (index, value) in values.enumerated() {
+                #expect(value.operation.compare(value) == .equal && value.operation.order(value) == .equal)
+                for other in values[(index + 1)...] {
+                    #expect(value.operation.compare(other) == .less && other.operation.compare(value) == .greater)
+                    #expect(value.operation.order(other) == .less && other.operation.order(value) == .greater)
+                }
+            }
+            #expect(try Self.read("3.00").operation.compare(3) == .equal && Decimal.Format64(3).operation.compare(Self.read("3.00")) == .equal)
+            #expect(try Self.read("3000").operation.compare(Self.read("3e3")) == .equal && Decimal.Format64.nan.operation.compare(3) == .unordered)
+            #expect(Decimal.Format64.infinity.operation.compare(-.infinity) == .greater && (-Decimal.Format64.infinity).operation.compare(3) == .less)
+            #expect(Decimal.Format64(3).operation.compare(-.infinity) == .greater)
+        }
+
+        @Test func `the total order puts a negative NaN first and a positive one last`() {
+            let quiet = Decimal.Format64.nan(payload: Decimal.Payload(1))
+            let more = Decimal.Format64.nan(payload: Decimal.Payload(2))
+            let signaling = Decimal.Format64.signalingNaN
+            let order: [Decimal.Format64] = [
+                more.negated, quiet.negated, signaling.negated, -.infinity, -1, .zero(sign: .minus), .zero(), 1, .infinity, signaling, quiet, more,
+            ]
+            for (index, value) in order.enumerated() {
+                #expect(value.operation.order(value) == .equal)
+                for other in order[(index + 1)...] {
+                    #expect(value.operation.order(other) == .less && other.operation.order(value) == .greater)
+                }
+            }
+        }
+
+        @Test func `zero has the exponent zero`() {
+            #expect(Decimal.Format64.zero().quantum == 0 && Decimal.Format64.zero(sign: .minus).quantum == 0)
+            var buffer: [UInt8] = []
+            Decimal.Format64.zero().text.render(appending: &buffer)
+            #expect(String(decoding: buffer, as: UTF8.self) == "0")
+        }
+
+        @Test func `an integer that rounds past the greatest exponent is infinite`() {
+            let greatest = Decimal.Format64(rounding: 9_999_999_999_999_999, exponent: 369, sign: .plus, sticky: false)
+            #expect(greatest == .greatestFiniteMagnitude)
+            #expect(Decimal.Format64(rounding: 9_999_999_999_999_999, exponent: 369, sign: .plus, sticky: true) == .greatestFiniteMagnitude)
+            #expect(Decimal.Format64(rounding: 99_999_999_999_999_995, exponent: 368, sign: .minus, sticky: false) == -.infinity)
+            #expect(Decimal.Format64(rounding: 99_999_999_999_999_985, exponent: 368, sign: .minus, sticky: false) == -greatest.nextDown)
+        }
+
+        @Test func `a quotient is inexact when anything is left over, and only then`() throws {
+            var up = Decimal.Context.format64
+            up.rounding = .up
+            #expect(try Decimal.Format64(6).operation.divide(4, context: up) == Decimal.Outcome(value: Self.read("1.5"), status: .none))
+            #expect(try Decimal.Format64(93).operation.divide(2_443_203_328_479_624, context: up) == Decimal.Outcome(value: Self.read("3.806478114855582E-14"), status: .inexact))
+        }
+
+        @Test func `a product past the greatest value is infinite with the sign of the product`() {
+            let greatest = Decimal.Format64.greatestFiniteMagnitude
+            #expect(greatest.operation.multiply(-10) == Decimal.Outcome(value: -.infinity, status: [.overflow, .inexact]))
+            #expect(greatest.operation.add(greatest) == Decimal.Outcome(value: .infinity, status: [.overflow, .inexact]))
+        }
     }
 }

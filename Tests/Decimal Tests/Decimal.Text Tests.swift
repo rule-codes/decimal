@@ -65,12 +65,12 @@ import Testing
     }
 
     @Test func `a coefficient with more digits than it holds rounds once`() throws {
-        #expect(try Decimal.Format32.text([UInt8]("4294967295".utf8)) == .encode(sign: .plus, exponent: 3, coefficient: 4_294_967))
-        #expect(try Decimal.Format32.text([UInt8]("4294967296000".utf8)) == .encode(sign: .plus, exponent: 6, coefficient: 4_294_967))
+        #expect(try Decimal.Format32.text([UInt8]("4294967295".utf8)) == Decimal.Format32.encode(sign: .plus, exponent: 3, coefficient: 4_294_967))
+        #expect(try Decimal.Format32.text([UInt8]("4294967296000".utf8)) == Decimal.Format32.encode(sign: .plus, exponent: 6, coefficient: 4_294_967))
         #expect(try Decimal.Format32.text([UInt8]("0.99999995".utf8)) == 1)
         #expect(try Decimal.Format32.text([UInt8]("1.0000005000000000000".utf8)) == 1)
-        #expect(try Decimal.Format32.text([UInt8]("1.0000005000000000001".utf8)) == .encode(sign: .plus, exponent: -6, coefficient: 1_000_001))
-        #expect(try Decimal.Format64.text([UInt8]("18446744073709551615".utf8)) == .encode(sign: .plus, exponent: 4, coefficient: 1_844_674_407_370_955))
+        #expect(try Decimal.Format32.text([UInt8]("1.0000005000000000001".utf8)) == Decimal.Format32.encode(sign: .plus, exponent: -6, coefficient: 1_000_001))
+        #expect(try Decimal.Format64.text([UInt8]("18446744073709551615".utf8)) == Decimal.Format64.encode(sign: .plus, exponent: 4, coefficient: 1_844_674_407_370_955))
         let nines = [UInt8](String(repeating: "9", count: 60).utf8)
         #expect(try Decimal.Format128.text(nines) == .encode(sign: .plus, exponent: 60, coefficient: 1))
     }

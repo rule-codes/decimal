@@ -433,6 +433,15 @@ extension `Decimal.Format128 Tests` {
             #expect(greatest.operation.add(greatest) == Decimal.Outcome(value: .infinity, status: [.overflow, .inexact]))
         }
 
+        @Test func `an exact context raises inexact where digits are lost`() throws {
+            var exact = Decimal.Context.format128
+            exact.rounding = .exact
+            #expect(try Decimal.Format128(6).operation.divide(4, context: exact) == Decimal.Outcome(value: Self.read("1.5"), status: .none))
+            #expect(try Decimal.Format128(2).operation.divide(3, context: exact) == Decimal.Outcome(value: Self.read("6666666666666666666666666666666666E-34"), status: .inexact))
+            let greatest = Decimal.Format128.greatestFiniteMagnitude
+            #expect(greatest.operation.multiply(-10, context: exact) == Decimal.Outcome(value: -.infinity, status: [.overflow, .inexact]))
+        }
+
         @Test func `a sum above 128 bits keeps its carry`() throws {
             let large = try Self.read("3402823669209384634633746074317682E5")
             let most = try Self.read("9999999999999999999999999999999999")

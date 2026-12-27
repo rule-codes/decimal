@@ -35,11 +35,6 @@ extension Decimal.Exponent {
     internal static func += (lhs: inout Self, rhs: Self) {
         lhs = lhs + rhs
     }
-
-    @inlinable
-    internal static func -= (lhs: inout Self, rhs: Self) {
-        lhs = lhs - rhs
-    }
 }
 
 extension Decimal.Exponent.Format32 {

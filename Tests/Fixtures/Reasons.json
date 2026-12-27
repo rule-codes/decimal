@@ -26,5 +26,12 @@
     "claim": "safe",
     "reason": "`guard count > 0` returns before this line for a count of 0 or less, and repeatElement takes every count that is not negative.",
     "writer": 9690
+  },
+  {
+    "place": "Sources/Decimal/Decimal.Text where Value is Decimal.Layout.swift Decimal.Text.render call",
+    "digest": "1a54d6e1e97b8dca",
+    "claim": "unnoticeable",
+    "reason": "The call only makes room, so that the buffer grows once and not several times; every append after it grows the buffer by itself. Without it the text is the same and only the number of allocations changes, which the counted calls under Tests/Allocations hold.",
+    "writer": 9690
   }
 ]

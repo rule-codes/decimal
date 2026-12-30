@@ -1,30 +1,23 @@
 [
   {
     "place": "Sources/Decimal/Decimal.Class.swift init arithmetic",
-    "digest": "67d7778a36758dfc-68bad5b7354263a6",
+    "digest": "b7b2ab85cdbbc530-7cfb677feea0a19d",
     "claim": "safe",
     "reason": "The loop `while remaining >= 10` runs this line only while the value is 10 or more, so its type holds 10, the divisor is not 0, and a tenth of it fits.",
     "writer": 9690
   },
   {
     "place": "Sources/Decimal/Decimal.Coefficient.Wide.swift narrowed unseen",
-    "digest": "5af736a99a6d38b7-f43e9e9a8930c89a",
+    "digest": "5af736a99a6d38b7-fd9a4b5a2746b7cd",
     "claim": "safe",
     "reason": "`guard high < divisor` returns before this line unless the high half is below the divisor. The divisor is then not 0 and the quotient fits in 128 bits, which is all the division needs.",
     "writer": 9690
   },
   {
     "place": "Sources/Decimal/Decimal.Text where Value is Decimal.Layout.swift reserve precondition",
-    "digest": "f985c8f41bdd018a-2094fe3f2bb93927",
+    "digest": "f985c8f41bdd018a-642ae705b2c16733",
     "claim": "safe",
     "reason": "The line before, `append(zeros: count, to: &buffer)`, adds exactly `count` elements where it is above 0, and render hands on a count of at least 64.",
-    "writer": 9690
-  },
-  {
-    "place": "Sources/Decimal/Decimal.Text where Value is Decimal.Layout.swift append unseen",
-    "digest": "045cdfe44be28733-a676a20d7a48d25d",
-    "claim": "safe",
-    "reason": "`guard count > 0` returns before this line for a count of 0 or less, and repeatElement takes every count that is not negative.",
     "writer": 9690
   },
   {
@@ -36,7 +29,7 @@
   },
   {
     "place": "Sources/Decimal/Decimal.Coefficient.swift narrowed index",
-    "digest": "64e840d86b827fd1-2b30ceebd5dda7d4",
+    "digest": "fd31bd9d27c7e4d5-2b30ceebd5dda7d4",
     "claim": "safe",
     "reason": "The loop `while value > limit` runs this line only for a value above `Coefficient.max`, and each type that is a Magnitude (UInt32, UInt64, UInt128) holds far more than 10. So the type of the value holds 10, the divisor is not 0, and both results are no larger than the value.",
     "writer": 9724

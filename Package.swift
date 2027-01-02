@@ -12,7 +12,8 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "Decimal", targets: ["Decimal"])
+        .library(name: "Decimal", targets: ["Decimal"]),
+        .library(name: "Decimal Test Support", targets: ["Decimal Test Support"]),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/rounding", branch: "main"),
@@ -27,10 +28,16 @@ let package = Package(
             ],
             path: "Sources/Decimal"
         ),
+        .target(
+            name: "Decimal Test Support",
+            dependencies: [.target(name: "Decimal")],
+            path: "Tests/Support"
+        ),
         .testTarget(
             name: "Decimal Tests",
             dependencies: [
                 .target(name: "Decimal"),
+                .target(name: "Decimal Test Support"),
                 .product(name: "Rounding", package: "rounding"),
             ],
             path: "Tests/Decimal Tests"
